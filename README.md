@@ -1,0 +1,75 @@
+# Field Tracker (SERVPRO Team Fox)
+
+Job progress tracker for commercial large loss (CLL) work. PMs, PCs and crews track each zone and room. Stakeholders get a read-only view of the job.
+
+Right now it runs as a Claude artifact. The plan is to rebuild it on Microsoft Azure (see below).
+
+## What it does
+
+- **Zones and rooms:** scope checklists, a drying stage slider, crew sign-in, room updates, open issues and photos.
+- **Board:** every room at a glance, with filters (All, My rooms today, Needs attention) and zones that fold up.
+- **Close out:** end-of-day checks.
+- **Timeline:** a Gantt chart by zone and room. Zone dates come from their rooms. Late and behind-schedule bars are flagged.
+- **Schedules:** daily T&M schedules (A to E) are uploaded and sent to the office.
+- **Daily update and weekly report:** emails drafted from the day's work, with burn to date and ROM.
+- **Stakeholder View:** a read-only page with progress, Coming up, the project team, the timeline, documents and an affected-area map. It can be printed or saved as PDF.
+- **Affected area map (optional, per project):**
+  - The sketch comes from a photo of a floor plan (Claude traces it) or is drawn by hand. Rooms can be any shape, with curved walls, room breaks, doors and removed walls.
+  - Paint the affected floor and ceiling. Mark walls as 2', 4' or full height.
+- **Setup:** managers only.
+
+## Roles
+
+| Role | Who | Can do |
+|---|---|---|
+| Manager | PM, PC, office | Everything, including Setup and Sharing |
+| Crew | Field techs | Rooms, schedules, map. No Setup, Sharing or Daily update |
+| Viewer | Stakeholders | Stakeholder View only |
+
+## Layout
+
+```
+src/         source (head.html = CSS and markup, app1-7.js = logic)
+build.py     joins src/ into index.html and stamps the build code
+index.html   built app, ready to publish
+test/        Playwright tests with a mock of the artifact runtime
+icons, manifest.json, servpro-logo.png, thumb.png
+```
+
+| File | What's in it |
+|---|---|
+| app1.js | Helpers |
+| app2.js | Board, Timeline and Activity |
+| app3.js | Setup |
+| app4.js | Sharing, Stakeholder View and reports |
+| app5.js | Room screen and new projects |
+| app6.js | Startup and live data |
+| app7.js | Affected area map |
+
+## Build and test
+
+```
+python3 build.py
+pip install playwright && playwright install chromium
+python3 test/run.py
+python3 test/map2.py
+python3 test/gap.py
+```
+
+Run the tests from the repo root. They load `new.html` with `test/mock.js`, which stands in for the artifact runtime (database, user, assets, Claude). Writes are recorded in `window.__W` and errors in `__ERR`.
+
+All names, addresses, emails and phone numbers in `test/` are made up.
+
+## Azure plan
+
+| Area | Azure piece |
+|---|---|
+| Hosting | Static Web Apps (Standard) |
+| Sign-in | Entra ID with Microsoft 365 groups for roles. Stakeholders are guests who sign in with an email one-time code |
+| API | Azure Functions, with role checks on the server |
+| Data | Azure database |
+| Photos and files | Blob storage, with two-way sync to the SharePoint job folder through Microsoft Graph. Photos go in date folders, schedules are sorted by date, and a corrected schedule replaces the old one |
+| Live updates | SignalR |
+| Email | Outlook drafts through Microsoft Graph |
+| Claude | Photo-to-sketch, with the key in Key Vault |
+| Phones and iPads | Install to home screen, with offline sync |

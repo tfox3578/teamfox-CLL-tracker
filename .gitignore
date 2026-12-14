@@ -1,0 +1,7 @@
+new.html
+test/*.png
+test/*.pdf
+test/*.html
+*.prev.html
+__pycache__/
+Weekly report example.png

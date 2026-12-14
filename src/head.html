@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Field Tracker</title>
+<link rel="artifact-thumbnail" href="thumb.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-title" content="Field Tracker">
+<meta name="theme-color" content="#333F48">
+<meta name="claude:search" content="A field progress tracker for restoration jobs. Jobs split into zones and rooms with scope checklists, a drying status slider, a project stage tracker, a timeline (Gantt) of zones and rooms, daily T&amp;M schedule uploads for the office, a daily narrative, and a read-only Stakeholder View with budget, documents, photos and team contacts.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1412);--ink:light-dark(#101614,#eef2ef);--mut:light-dark(#5b6661,#9aa7a1);--line:light-dark(#dde3e0,#26302c);--card:light-dark(#f5f7f6,#151d1a);--grn:#00543c;--grn2:light-dark(#00543c,#2a9a72);--org:#f26f21;--orgd:light-dark(#c4520f,#f26f21);--orgt:light-dark(#9b3d08,#ffb27f);--orgs:light-dark(#fff1e7,#3a2212);--blu:light-dark(#1d5fa0,#6fb1f0);--blus:light-dark(#e6f1fb,#0c2a44);--bad:light-dark(#c4161c,#ff6b6b);--bads:light-dark(#fdecec,#3a1414)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;font-stretch:112%;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-height:44px;width:100%}
+input[type=checkbox],input[type=radio]{width:22px;height:22px;min-height:0;accent-color:var(--grn2);flex:none;margin:0}
+input[type=range]{padding:0;border:0;accent-color:var(--org);min-height:36px}
+textarea{min-height:80px;resize:vertical}
+button{min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+button:disabled{opacity:.55;cursor:default}
+button.pri{background:var(--orgd);border-color:var(--orgd);color:#fff}button.grn{background:var(--grn);border-color:var(--grn);color:#fff}
+button.lnk{background:none;border:0;padding:0 8px;color:var(--grn2);text-decoration:underline;min-height:32px}
+:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+.scroll{overflow-x:auto}.mut{color:var(--mut)}.sm{font-size:14px}.xs{font-size:12px}.bad{color:var(--bad)}
+.wrap{max-width:1360px;margin:0 auto;padding:0 max(16px,3vw)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{background:#333F48;color:#fff}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch;justify-content:space-between;padding-block:12px}
+header .wrap>h1,header .wrap>div:not(.brand){align-self:center}
+.brand{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}.brand .logo{display:flex;flex-direction:column;align-items:center}.brand img{height:32px;width:auto;display:block}.brand .tf{color:#fff;font-weight:700;font-size:15px;letter-spacing:.02em;margin-top:2px}
+.brand .meta{margin-top:auto;padding-top:8px;display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:flex-end;align-items:center}
+@media(max-width:640px){header .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}header .wrap>h1{grid-column:1;grid-row:1/3}.brand{display:contents}.brand .logo{grid-column:2;grid-row:1/3;justify-self:end}.brand img{height:26px}.brand .tf{margin:0}header .wrap>div:nth-of-type(1){grid-column:1/-1;grid-row:3}.brand .meta{grid-column:1/-1;grid-row:4;justify-content:flex-start;padding-top:2px}}
+header h1{font-size:26px;font-weight:800}header h1 span{color:#fff;font-weight:500}
+header select{background:#252f36;color:#fff;border-color:#6b767e;max-width:320px}
+header button{background:transparent;color:#fff;border-color:#C7C9C7}
+#status{font-size:13px;color:#fff}
+#vtag{font-size:12px;color:#fff;white-space:nowrap;background:none;border:0;padding:0;min-height:24px;text-decoration:underline;font-weight:400}
+nav.tabs{border-bottom:1px solid #C7C9C7;position:sticky;top:0;background:#E5E1E6;z-index:5}
+nav.tabs .wrap{display:flex;gap:2px;overflow-x:auto}
+nav.tabs button{border:0;background:none;border-bottom:4px solid transparent;border-radius:0;flex:none;color:#000;font-weight:500;padding:0 12px}
+nav.tabs button[aria-current=true]{color:#000;font-weight:800;border-bottom-color:#333F48}
+main{padding-block:20px 64px}
+section[hidden]{display:none}
+h2{font-size:28px;margin:0 0 12px}h3{font-size:20px;margin:20px 0 8px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px;align-items:center;background:var(--orgs);border-radius:12px;padding:20px;margin-bottom:16px}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}}
+.big{font-family:Archivo,sans-serif;font-stretch:112%;font-weight:800;font-size:clamp(44px,7vw,64px);line-height:1}
+.prog{height:12px;background:light-dark(#e8ece9,#0e1412);border-radius:6px;overflow:hidden;margin:6px 0}.prog i{display:block;height:100%;background:var(--org)}.prog.full i{background:var(--grn2)}
+.bars .r{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3.5em;gap:10px;align-items:center;padding:5px 0}
+.zcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.zc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:left;font-weight:400;min-height:0;display:block;width:100%}
+.zc:hover{border-color:var(--org)}.zc h3{margin:0 0 4px;font-size:20px}.zc.done{border-color:var(--grn2);border-width:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.empty{border:2px dashed var(--line);border-radius:10px;padding:28px;text-align:center}
+.chip{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:700;background:var(--card);border:1px solid var(--line);white-space:nowrap}
+.btab{border-collapse:separate;border-spacing:0;font-size:15px;width:100%}.btab td,.btab th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:middle}
+.btab tr.zh td{background:var(--card);font-weight:700;font-family:Archivo,sans-serif;font-stretch:112%}
+label{display:block;font-size:14px;color:var(--mut);font-weight:500}label>input:not([type=checkbox]):not([type=radio]),label>select,label>textarea{margin-top:4px;color:var(--ink)}
+label.ck{display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:600;min-height:40px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.card{background:var(--card);border-radius:12px;padding:16px;border:1px solid var(--line)}
+.card.go{cursor:pointer}.card.go:hover{border-color:var(--org)}
+.panel{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+.panel h3{margin:0 0 10px}
+.note{background:var(--orgs);border-radius:8px;padding:10px 14px;margin:10px 0}
+.cols{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}.cols>*{flex:1 1 380px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}.kpi b{display:block;font-family:Archivo,sans-serif;font-stretch:112%;font-size:30px;line-height:1.1}
+dialog{border:0;border-radius:12px;padding:0;width:min(1040px,96vw);max-height:94vh;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog form{padding:20px}dialog .foot{position:sticky;bottom:0;background:var(--bg);padding-top:12px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.rgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px}@media(max-width:820px){.rgrid{grid-template-columns:minmax(0,1fr)}}
+.item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.item label{color:var(--ink);font-size:16px;font-weight:500;cursor:pointer}.item.dn label{text-decoration:line-through;color:var(--mut)}
+.item .meta{font-size:13px;color:var(--mut)}
+.pctbox{background:var(--orgs);border-radius:10px;padding:14px 16px;margin:12px 0}.pctbox .big{font-size:44px}
+.rlist button{display:grid;grid-template-columns:minmax(0,1fr) 8em 3.5em;gap:10px;align-items:center;width:100%;text-align:left;font-weight:500;margin-bottom:6px;background:var(--card)}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap}.thumbs img{width:76px;height:76px;object-fit:cover;border-radius:6px}
+.pg{position:relative}.pg img{width:96px;height:124px;object-fit:cover;border-radius:6px;border:1px solid var(--line);display:block}.pg .n{position:absolute;top:4px;left:4px;background:#000a;color:#fff;font-size:12px;padding:0 6px;border-radius:4px}.pg .ctl{display:flex;justify-content:space-between}
+.pages{display:flex;gap:10px;flex-wrap:wrap}
+.chip.new{background:var(--orgs);color:var(--orgt);border-color:var(--org)}.chip.ent{background:var(--blus);color:var(--blu);border-color:var(--blu)}.chip.pub{background:var(--grn2);color:#fff;border-color:var(--grn2)}.chip.miss{background:var(--bads);color:var(--bad);border-color:var(--bad)}
+.chip.st-prog{background:var(--orgs);color:var(--orgt);border-color:var(--orgs)}.chip.st-check{background:var(--card);border-color:#9aa7a1}.chip.st-drying{background:var(--blu);color:#fff;border-color:var(--blu)}.chip.st-out{background:var(--blus);color:var(--blu);border-color:var(--blu)}.chip.st-done{background:var(--grn2);color:#fff;border-color:var(--grn2)}
+.upd{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.stg{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;position:relative}
+.stg::before{content:"";position:absolute;top:14px;left:8.33%;right:8.33%;height:4px;background:var(--line);border-radius:2px}
+.stg li{position:relative;text-align:center}
+.stg li>*{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;background:none;border:0;padding:0;min-height:72px;font-weight:400;border-radius:8px;color:inherit}
+.stg .dot{width:30px;height:30px;border-radius:50%;border:2px solid #9aa7a1;background:var(--bg);position:relative;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:800}
+.stg .done .dot{background:var(--grn2);border-color:var(--grn2)}.stg .cur .dot{background:var(--org);border-color:var(--org);box-shadow:0 0 0 5px var(--orgs)}
+.stg b{font-size:14px;line-height:1.2}.stg .cur b{color:var(--orgt)}
+@media(max-width:600px){.stg b{font-size:11px}.stg .xs{display:none}}
+.dry{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:relative;margin:6px 0}
+.dry::before{content:"";position:absolute;top:13px;left:16.66%;right:16.66%;height:6px;background:var(--line);border-radius:3px}
+.dry label{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--ink);font-weight:600;min-height:64px;cursor:pointer;text-align:center}
+.dry input{position:absolute;opacity:0;width:1px;height:1px}
+.dry .k{width:30px;height:30px;border-radius:50%;background:var(--bg);border:2px solid #9aa7a1}
+.dry label.on .k{background:var(--blu);border-color:var(--blu);box-shadow:0 0 0 5px var(--blus)}.dry label.past .k{background:var(--blu);border-color:var(--blu);transform:scale(.7)}
+.dry label.on span{color:var(--blu);font-weight:800}
+.dry input:focus-visible+.k{outline:3px solid var(--org);outline-offset:2px}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:3px;gap:2px}.seg button{border:0;min-height:36px;padding:0 12px;background:transparent}.seg button[aria-pressed=true]{background:var(--grn);color:#fff}
+.gantt{display:grid;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14px}
+.gantt .gl{padding:6px 10px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;min-height:52px;background:var(--bg)}
+.gantt .gl.z{background:var(--card);font-weight:700}
+.gantt .gt{position:relative;border-bottom:1px solid var(--line);min-height:52px;background-image:linear-gradient(to right,var(--line) 1px,transparent 1px);background-size:var(--dw) 100%}
+.gantt .gb{position:absolute;top:12px;height:26px;border-radius:6px;background:light-dark(#fbd3b6,#5a3418);overflow:hidden;display:flex;align-items:center;font-size:12px;font-weight:700;padding:0 6px;white-space:nowrap;color:var(--ink)}
+.gantt .gb i{position:absolute;inset:0 auto 0 0;background:var(--org);opacity:.55}.gantt .gb span{position:relative}
+.gantt .gb.done{background:var(--grn2);color:#fff}.gantt .gb.z{background:light-dark(#c9d1cd,#3a4a44)}
+.gantt .gh{border-bottom:1px solid var(--line);position:relative;height:34px;background:var(--card)}
+.gantt .gh span{position:absolute;top:8px;font-size:11px;color:var(--mut);transform:translateX(2px)}
+.gwin{max-height:min(60vh,520px);overflow:auto;border:1px solid var(--line);border-radius:10px;overscroll-behavior:contain}
+.gwin .gantt{border:0;border-radius:0;overflow:visible}
+.gwin .gantt .gl{position:sticky;left:0;z-index:2}
+.gwin .gantt .gh{position:sticky;top:0;z-index:3}
+.gwin .gantt>.gl:first-child{position:sticky;top:0;left:0;z-index:4}
+.gantt .gb.late{background:var(--bads);border:2px solid var(--bad);box-sizing:border-box}.gantt .gb.late i{background:var(--bad);opacity:.35}.gantt .gb.behind{border:2px dashed var(--bad);box-sizing:border-box}
+.glegend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mut);margin:6px 0 0}.glegend i{display:inline-block;width:22px;height:10px;border-radius:3px;vertical-align:middle;margin-right:5px}
+.upd-line{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px}.upd-line b{color:var(--ink)}
+.coming li{margin:4px 0}
+.gantt .gd{position:absolute;top:44px;height:26px;border-radius:6px;background:var(--blus);border:1px solid var(--blu);box-sizing:border-box;font-size:12px;font-weight:700;color:var(--blu);display:flex;align-items:center;padding:0 6px;white-space:nowrap;overflow:hidden}.gantt .gd.on{background:var(--blu);color:#fff}
+.gantt .gt:has(.gd){min-height:78px}.gantt .gt:has(.gd):not(:has(.gb)){min-height:52px}.gantt .gt:has(.gd):not(:has(.gb)) .gd{top:12px}
+.gantt .gd{min-width:max-content}.gedit input:disabled{opacity:1;background:var(--card);color:var(--mut);cursor:default}
+.gantt .tl{position:absolute;top:0;bottom:0;width:2px;background:var(--bad);z-index:1}
+.gedit{display:flex;flex-wrap:nowrap;gap:4px;align-items:center;margin-top:4px}.gedit input{width:136px;flex:none;min-height:36px;padding:2px 6px;font-size:13px}.gedit button{min-height:34px;padding:0 8px;font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.tile{border-radius:8px;padding:12px;min-height:76px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid var(--line)}
+.tile.t-done{background:var(--grn2);color:#fff;border-color:var(--grn2)}.tile.t-drying,.tile.t-out{background:var(--blus)}.tile.t-prog,.tile.t-check{background:var(--orgs)}
+.person{display:flex;gap:12px;align-items:center}.av{width:48px;height:48px;border-radius:50%;background:var(--grn);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.req{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.prev{border:2px dashed var(--org);border-radius:10px;padding:10px 14px;margin-bottom:16px;background:var(--orgs)}
+.chip.flag{background:var(--bads);color:var(--bad);border-color:var(--bad);margin:2px 4px 2px 0}
+.ck-row{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.ck-ic{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800}
+.ck-ok{background:var(--grn2)}.ck-no{background:var(--bad)}.ck-na{background:#9aa7a1}
+#printArea{display:none}
+.mgrid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}@media(max-width:900px){.mgrid{grid-template-columns:1fr}}
+.mside{display:flex;flex-direction:column;gap:12px}.mside .panel{margin:0}
+.mwrap{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;color-scheme:light}.mwrap svg{user-select:none;-webkit-user-select:none}
+.mpick svg{cursor:pointer}
+.mtool{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;min-width:68px;padding:6px 8px;font-size:13px;font-weight:700}.mtool span{font-size:17px;line-height:1}.mtool[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mleg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--mut);margin-top:8px}.mleg i{display:inline-block;width:18px;height:12px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.mtab{width:100%;border-collapse:collapse;font-size:14px}.mtab th,.mtab td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}.mtab th{font-size:12px;color:var(--mut)}.mtab tr.msel{background:var(--orgs)}
+.mpct{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;margin-top:8px;font-weight:600}.mpct span{display:flex;align-items:center;gap:4px}.mpct input{width:72px;text-align:right}
+.mroom{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:12px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:6px;background:var(--bg)}.mroomsvg{background:#fafbfa;border-radius:6px;color-scheme:light}
+.mchips{display:grid;gap:6px}.mchip{background:var(--card);border-radius:8px;padding:5px 8px;text-align:center}.mchip span{display:block;font-size:11px;color:var(--mut);font-weight:600}.mchip b{font-family:Archivo,sans-serif;font-stretch:112%;font-size:20px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+label.btnlike{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);font-weight:700;cursor:pointer}label.btnlike.pri{background:var(--orgd);color:#fff;border-color:var(--orgd)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{border:0;border-radius:0;min-height:36px;padding:0 12px;background:var(--bg);font-weight:600}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.gantt .zf-tg,.btab .zh .zf-tg{border:0;background:none;padding:0 6px 0 0;min-height:32px;display:inline-flex;align-items:center;cursor:pointer}
+.btab .zh .zf-tg .zf-ch{margin:0 6px 0 2px}.btab .zh.open .zf-ch,.gantt .zf-tg.open .zf-ch{transform:rotate(45deg)}
+.zfold>summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer;min-height:36px;user-select:none}
+.zfold>summary::-webkit-details-marker{display:none}
+.zfold>summary .zf-meta{flex:1}
+.zfold>summary .zf-pct{font-family:Archivo,sans-serif;font-stretch:112%;font-weight:800;font-size:18px}
+.zf-ch{width:10px;height:10px;border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:rotate(-45deg);transition:transform .15s;flex:none;margin:0 4px}
+.zfold[open] .zf-ch{transform:rotate(45deg)}
+.pstake .zf-ch{display:none}
+.pstake{color-scheme:light;font-size:13px}
+.pstake .phead{display:flex;justify-content:space-between;align-items:center;background:#333F48;color:#fff;padding:12px 16px;border-radius:8px;margin-bottom:14px}
+.pstake .ptitle{font-size:20px;font-weight:800}.pstake .psub{font-size:12px;opacity:.9}
+.pstake .plogo{display:flex;flex-direction:column;align-items:center;font-weight:700}.pstake .plogo img{height:30px;width:auto}
+.pstake .panel,.pstake .tile,.pstake .req,.pstake .gantt>div,.pstake .person{break-inside:avoid}
+.pstake h3{break-after:avoid;margin:16px 0 8px}
+.pstake .glance{break-inside:avoid}
+.pstake .panel{border:1px solid #C7C9C7;box-shadow:none}
+.pstake .tiles{grid-template-columns:repeat(4,1fr)}
+.pstake .cards{grid-template-columns:repeat(4,1fr)!important}
+.pstake .thumbs img{width:64px;height:64px}
+.pstake .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pstake .cols>div{min-width:0}
+.pstake .pgantt{margin-bottom:8px}
+@page{size:letter;margin:0.5in}
+.rep h1{font-size:30px}.rep h2{font-size:20px;margin:18px 0 6px}.rep table{border-collapse:collapse;width:100%;font-size:14px}.rep td,.rep th{border-bottom:1px solid #ccc;padding:5px 6px;text-align:left}
+@media print{body>*{display:none!important}#printArea{display:block!important;color:#000;background:#fff;padding:0 12px}body{background:#fff}#printArea *{-webkit-print-color-adjust:exact;print-color-adjust:exact}.pstake{padding:0}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <h1>Field <span>Tracker</span></h1>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+  <select id="projSel" aria-label="Project"><option value="">All projects</option></select>
+  <button id="newBtn" class="mg">New project</button>
+ </div>
+ <div class="brand"><div class="logo"><img src="servpro-logo.png" alt="SERVPRO" width="150" height="32"><div class="tf">Team Fox</div></div><div class="meta"><span id="status">Connecting…</span><button id="vtag" type="button" title="What changed">Version 1213.2026 · Build XXXXXX</button></div></div>
+</div></header>
+
+<nav class="tabs" id="tabs" hidden><div class="wrap">
+ <button data-t="zones" class="tm" aria-current="true">Zones</button>
+ <button data-t="board" class="tm">Board</button>
+ <button data-t="closeout" class="tm">Close out</button>
+ <button data-t="timeline" class="tm">Timeline</button>
+ <button data-t="map" class="tm">Map</button>
+ <button data-t="paper" class="tm">Schedules</button>
+ <button data-t="activity" class="tm">Activity</button>
+ <button data-t="update" class="tm mgt">Daily update</button>
+ <button data-t="share" class="tm mgt">Sharing</button>
+ <button data-t="stake">Stakeholder View</button>
+ <button data-t="setup" class="tm mgt">Setup</button>
+</div></nav>
+
+<main class="wrap">
+<div id="ro" class="note" hidden>You're viewing this project. Ask to be added as a Contributor to update rooms.</div>
+
+<section id="v-home">
+ <h2>Projects</h2>
+ <div id="homeCards" class="cards"></div>
+ <div id="homeEmpty" class="empty" hidden><h3>No projects yet</h3><p class="mut">Start a project, add zones and the rooms in each zone, and set the scope for each room.</p><button class="pri mg" id="newBtn2">New project</button></div>
+</section>
+
+<section id="v-zones" hidden>
+ <div class="top">
+  <div><div class="mut sm" id="zTitle"></div><div class="big" id="zPct">0%</div><div class="sm">complete</div><div class="prog"><i id="zBar" style="width:0"></i></div><div class="sm mut" id="zSub"></div></div>
+  <div><div id="zStage" style="margin-bottom:10px"></div><b class="sm">Progress by zone</b><div class="bars" id="zBars"></div></div>
+ </div>
+ <div class="row" style="justify-content:space-between;margin-bottom:12px">
+  <div class="row"><input id="zFind" type="search" placeholder="Find a zone or room" style="width:240px"><select id="zFilt" style="width:auto"><option value="">All zones</option><option value="open">Not finished</option><option value="doing">In progress</option><option value="done">Finished</option><option value="mine">Has my rooms today</option><option value="attn">Needs attention</option></select></div>
+  <div class="row mg"><button id="addZones">Add zones</button></div>
+ </div>
+ <div id="zCards" class="zcards"></div>
+ <div id="zEmpty" class="empty" hidden><h3>No zones yet</h3><p class="mut">Add the zones for this job (a floor, a wing, a section). Then add the rooms inside each zone.</p><button class="pri mg" id="addZones2">Add zones</button></div>
+ <div id="zNarr" style="margin-top:16px"></div>
+</section>
+
+<section id="v-board" hidden>
+ <div class="panel"><div class="row" style="justify-content:space-between;margin-bottom:12px"><div><div class="sm mut">Project stage</div><h3 id="bStageName" style="margin:0"></h3></div><div class="sm mut" id="bStageHint" style="max-width:520px"></div></div><div id="bStage"></div></div>
+ <div class="kpis" id="bKpis"></div>
+ <div class="cols">
+  <div style="flex:999 1 620px"><div id="bTools" class="row" style="justify-content:space-between;margin-bottom:8px"></div><div class="scroll"><table class="btab" id="bTable"></table></div></div>
+  <div style="flex:1 1 320px"><div id="bNarr"></div><h3>Today's activity</h3><div id="bAct"></div></div>
+ </div>
+</section>
+
+<section id="v-closeout" hidden>
+ <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">End-of-day close out</h2><span class="sm mut" id="coDate"></span></div>
+ <p class="sm mut" style="margin-top:0">Everything that should be done before leaving the site. When it's all green, draft the daily email.</p>
+ <div class="panel" id="coList"></div>
+ <div class="panel" id="coFlags"></div>
+</section>
+
+<section id="v-map" hidden>
+ <div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">Affected area map</h2><button type="button" id="mapPrint">Print or save as PDF</button></div>
+ <div id="mapBody"></div>
+</section>
+<section id="v-timeline" hidden>
+ <div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">Timeline</h2><div class="row"><span class="sm mut" id="tlNote"></span></div></div>
+ <p class="sm mut" style="margin-top:0" id="tlHelp"></p>
+ <div class="scroll"><div id="tlChart"></div></div>
+</section>
+
+<section id="v-paper" hidden>
+ <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Schedules</h2><button class="pri wr" id="pAdd">Upload schedule</button></div>
+ <p class="sm mut" style="margin-top:0">Photograph each T&amp;M schedule, every page. The office pulls them from here, enters them, and can publish them to stakeholders.</p>
+ <div class="panel" id="pReq"></div>
+ <div class="row" style="margin-bottom:12px"><select id="pFilt" style="width:auto"><option value="">All</option><option value="open">Needs entry</option><option value="entered">Entered</option><option value="pub">Published</option></select><select id="pTypeF" style="width:auto"></select></div>
+ <div id="pList"></div>
+</section>
+
+<section id="v-activity" hidden>
+ <h2>Activity</h2>
+ <div id="actList"></div>
+</section>
+
+<section id="v-update" hidden>
+ <h2>Daily update email</h2>
+ <div class="grid2"><label>Day<input type="date" id="uDate"></label><label>Plan for next work day (optional)<input id="uPlan" placeholder="e.g. Start 2nd floor east wing"></label></div>
+ <div class="row" style="margin:10px 0"><span class="sm mut">For</span><div class="seg" id="uAud"><button type="button" data-a="cust" aria-pressed="true">Customer</button><button type="button" data-a="int" aria-pressed="false">Internal</button></div><label class="ck"><input type="checkbox" id="uNarr" checked> Include today's narrative</label></div>
+ <p class="sm mut" id="uTo"></p>
+ <div class="sm mut" style="margin-bottom:4px">Email preview. Click into it to edit before copying.</div>
+ <div id="uMail" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Email text" style="background:#fff;color:#1f2a26;border:1px solid var(--line);border-radius:10px;padding:22px 26px;min-height:360px;max-width:860px"></div>
+ <div class="row" style="margin-top:10px"><button class="pri" id="uCopy">Copy email</button><a id="uOutlook" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:6px;font-weight:600;text-decoration:none;color:var(--ink)">Open in Outlook</a><span id="uMsg" class="sm mut"></span></div>
+ <p class="sm mut">Copy email keeps the bold and tables. Open in Outlook fills in the recipient and subject; click in the message and paste.</p>
+ <p class="sm mut">Nothing is sent from here. Customer emails leave out crew names, issues and internal notes.</p>
+</section>
+
+<section id="v-share" hidden>
+ <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Stakeholder sharing</h2><button id="shPrev">Preview Stakeholder View</button></div>
+ <p class="sm mut" style="margin-top:0">Stakeholders see only what's switched on or published here.</p>
+ <div class="cols">
+  <div>
+   <div class="panel" id="shBudget"></div>
+   <div class="panel" id="shSched"></div>
+   <div class="panel" id="shReport"></div>
+  </div>
+  <div>
+   <div class="panel" id="shShow"></div>
+   <div class="panel" id="shDocs"></div>
+   <div class="panel" id="shPhotos"></div>
+  </div>
+ </div>
+</section>
+
+<section id="v-stake" hidden>
+ <div id="skPrev" class="prev" hidden><b>Preview.</b> This is what stakeholders see. <span class="sm">This prototype keeps everything in one place; in the Azure build stakeholders can only open this page, and the server sends them only this data.</span></div>
+ <div id="skBody"></div>
+</section>
+
+<section id="v-setup" hidden>
+ <h2>Project setup</h2>
+ <form id="setupForm"></form>
+</section>
+</main>
+
+<div id="printArea"></div>
+<dialog id="dlg"><form id="dlgForm" method="dialog"></form></dialog>

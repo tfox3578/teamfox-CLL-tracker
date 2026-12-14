@@ -1,0 +1,25 @@
+import asyncio
+from playwright.async_api import async_playwright
+html=open('new.html').read();data=open('test/data_sum.json').read();mock=open('test/mock.js').read()
+async def main():
+  async with async_playwright() as p:
+    b=await p.chromium.launch();pg=await b.new_page(viewport={'width':1280,'height':900})
+    await pg.route('**/*',lambda r:r.fulfill(body=html,content_type='text/html') if r.request.url.startswith('http://t/') else r.abort())
+    await pg.add_init_script(f"window.__DATA={data};window.__ROLE='mgr';"+mock)
+    await pg.goto('http://t/#p-p8lad6ocfqo0wix3gv9h');await pg.wait_for_timeout(700)
+    E=pg.evaluate;W=lambda n=300:pg.wait_for_timeout(n)
+    await E("document.querySelector('[data-t=update]').click()");await W()
+    print('=== DAILY EMAIL (customer)\n'+await E("document.querySelector('#uMail').innerText"))
+    await E("document.querySelector('[data-t=share]').click()");await W()
+    await E("document.querySelector('#repDraft').click()");await W()
+    print('=== WEEKLY DRAFT\n'+await E("document.querySelector('#repNote').value"))
+    await E("document.querySelector('[data-t=board]').click()");await W()
+    await E("document.querySelector('#bNarr .ndraft').click()");await W()
+    print('=== NARRATIVE has draft:',len(await E("document.querySelector('#bNarr .nt').value"))>50)
+    print('flags:',await E("[...document.querySelectorAll('#bTable .flag')].map(x=>x.textContent).join(', ')"))
+    await E("document.querySelector('[data-t=share]').click()");await W()
+    await E("document.querySelector('#repPrev').click()");await W()
+    print('report table row:',(await E("[...document.querySelectorAll('#dlgForm tr')].slice(0,3).map(t=>t.innerText.replace(/\\t/g,' | ')).join(' // ')")))
+    print('ERR',await E('__ERR'))
+    await b.close()
+asyncio.run(main())
