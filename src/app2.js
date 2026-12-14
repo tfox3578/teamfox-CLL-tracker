@@ -1,7 +1,7 @@
 
 /* ---------- render ---------- */
 function renderSel(){const s=$('#projSel');if(!canW){s.innerHTML='';s.hidden=true;return}s.innerHTML='<option value="">All projects</option>'+projects.map(p=>`<option value="${esc(p.id)}">${esc(p.name||'Untitled')}${p.closed?' (closed)':''}</option>`).join('');s.value=pid}
-function renderHome(){if(!canW){$('#homeCards').innerHTML='';$('#homeEmpty').hidden=true;return}
+function renderHome(){if(!canW){$('#homeCards').innerHTML='';$('#homeEmpty').hidden=true;if(!P)show('stake');return}
  $('#homeEmpty').hidden=projects.length>0;
  $('#homeCards').innerHTML=projects.map(p=>{const si=Number.isInteger(p.stage)?STAGES[p.stage]:'';return`<div class="card go" tabindex="0" data-p="${esc(p.id)}"><div class="mut sm">${esc(p.customer||'')}${p.job?' · '+esc(p.job):''}</div><h3 style="margin:4px 0 8px">${esc(p.name||'Untitled')}</h3><div class="row sm">${si?`<span class="chip new">${esc(si)}</span>`:''}<span class="mut">${p.start?'Started '+esc(fdate(p.start)):''}${p.closed?' · closed':''}</span></div></div>`}).join('');
  show('home');
@@ -30,7 +30,7 @@ function renderBoard(){
  <div class="kpi"><span class="sm mut">Tasks done</span><b>${T.d} <span class="sm mut">/ ${T.n}</span></b><span class="sm mut">${T.left} left</span></div>
  <div class="kpi"><span class="sm mut">Rooms complete</span><b>${rf} <span class="sm mut">/ ${rooms.length}</span></b><span class="sm mut">${dr.length} drying</span></div>
  <div class="kpi"><span class="sm mut">Schedule check</span><b>${n?'Day '+n:'Not started'} ${num(P.estDays)?`<span class="sm mut">of ${num(P.estDays)}</span>`:''}</b>${isMgr&&canW?`<label class="row sm" style="gap:6px">Estimated days<input type="number" min="1" id="bEst" value="${esc(P.estDays||'')}" style="width:72px;min-height:34px;margin:0"></label>`:''}</div>
- <div class="kpi"><span class="sm mut">Needs attention</span><b class="${rooms.some(r=>rFlags(r).length)?'bad':''}">${rooms.filter(r=>rFlags(r).length).length} <span class="sm mut">rooms</span></b><button type="button" class="lnk sm" data-goto="closeout">Close out</button></div>
+ <div class="kpi"><span class="sm mut">Needs attention</span><b class="${rooms.some(r=>rFlags(r).length)?'bad':''}">${rooms.filter(r=>rFlags(r).length).length} <span class="sm mut">rooms</span></b>${isMgr?`<button type="button" class="lnk sm" data-goto="closeout">Close out</button>`:''}</div>
  <div class="kpi"><span class="sm mut">Required schedules today</span><b class="${sent<rq.length?'bad':''}">${sent} <span class="sm mut">/ ${rq.length}</span></b><span class="sm mut">${dayType(d)==='equip'?'Equipment-only day':'Work day'}</span></div>`;
  const e=$('#bEst');if(e)e.addEventListener('change',async()=>{const v=Math.max(1,Math.round(num(e.value)));try{await db.doc('projects/'+pid).update({estDays:v});logAct(null,null,'setup','Estimated days set to '+v)}catch{}});
  const zs=sortBy(zones);
@@ -65,7 +65,7 @@ function renderCloseout(){const d=today();$('#coDate').textContent=fdate(d);
  const check=rooms.filter(r=>rStatus(r)[0]==='check');const longDry=dryN()?rooms.filter(r=>dryStage(r)==='drying'&&dryDay(r)>dryN()):[];
  const iss=rooms.filter(r=>r.issue);
  const row=(ok,t,sub,btn)=>`<div class="ck-row"><span class="ck-ic ${ok===null?'ck-na':ok?'ck-ok':'ck-no'}" aria-hidden="true">${ok===null?'–':ok?'✓':'!'}</span><span><b>${t}</b><span class="sm mut" style="display:block">${sub}</span></span>${btn||'<span></span>'}</div>`;
- const go=(t,l)=>`<button type="button" data-goto="${t}">${l}</button>`;
+ const go=(t,l)=>!isMgr&&(t==='update'||t==='share'||t==='setup'||t==='closeout')?'':`<button type="button" data-goto="${t}">${l}</button>`;
  const items=[
   [miss.length===0,`Required schedules (${dayType(d)==='equip'?'equipment-only day':'work day'})`,miss.length?'Missing: '+esc(miss.map(q=>q.short).join(', ')):`All ${rq.length} uploaded`,miss.length?go('paper','Schedules'):''],
   [!!nr?.text,'Daily narrative',nr?.text?`Written${nr.share?' · shown to stakeholders':''}`:'Not written yet',nr?.text?'':go('board','Write it')],
@@ -74,7 +74,7 @@ function renderCloseout(){const d=today();$('#coDate').textContent=fdate(d);
   [dryN()?longDry.length===0:null,dryN()?`Drying under ${dryN()+1} days`:'Long drying check',!dryN()?'Turned off in Setup':longDry.length?esc(longDry.map(r=>`${r.name} (day ${dryDay(r)})`).join(', ')):'No long-running drying',''],
   [iss.length===0,'Open issues',iss.length?esc(iss.map(r=>`${r.name}: ${r.issue}`).join(' · ')):'None','']];
  const allOk=items.every(i=>i[0]!==false);
- $('#coList').innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:6px"><h3 style="margin:0">${allOk?'All clear for today':`${items.filter(i=>i[0]===false).length} item${items.filter(i=>i[0]===false).length>1?'s':''} left`}</h3><button type="button" class="${allOk?'pri':''}" data-goto="update">Draft daily email</button></div>`+items.map(i=>row(...i)).join('');
+ $('#coList').innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:6px"><h3 style="margin:0">${allOk?'All clear for today':`${items.filter(i=>i[0]===false).length} item${items.filter(i=>i[0]===false).length>1?'s':''} left`}</h3>${isMgr?`<button type="button" class="${allOk?'pri':''}" data-goto="update">Draft daily email</button>`:''}</div>`+items.map(i=>row(...i)).join('');
  const fl=sortBy(rooms).filter(r=>rFlags(r).length);
  $('#coFlags').innerHTML=`<h3>Flagged rooms</h3>`+(fl.length?fl.map(r=>`<div class="req"><span><button type="button" class="lnk" data-r="${esc(r.id)}">${esc((zOf(r.zoneId)||{}).name||'')} › ${esc(r.name)}</button> ${flagChips(r)}</span>${stChip(r)}</div>`).join(''):'<p class="sm mut">Nothing flagged.</p>')+`<p class="xs mut" style="margin:8px 0 0">Flags: ${staleN()?`no update in ${staleN()}+ days`:'no-update flag off'}, ${dryN()?`drying past ${dryN()} days`:'long-drying flag off'}, past the timeline end date, or scope done with no drying status. Change the day counts in Setup.</p>`;
 }
@@ -106,7 +106,10 @@ const tlAllBtns=()=>`<div class="row noprint" style="justify-content:flex-end;ga
 function tlFoldClick(e,rerender){const t=e.target.closest('[data-tf]');if(t){const id=t.dataset.tf;tFold[id]=!zOpen(tFold,id,zRooms(id).length);saveFold('ft_tfold',tFold);rerender();return true}
  const a=e.target.closest('[data-tall]');if(a){const o=a.dataset.tall==='1';for(const z of zones)tFold[z.id]=o;saveFold('ft_tfold',tFold);rerender();return true}return false}
 async function gSave(kind,id,patch){const path=kind==='z'?`projects/${pid}/zones/${id}`:`projects/${pid}/rooms/${id}`;await db.doc(path).update(patch)}
-$('#tlChart').addEventListener('change',async e=>{const box=e.target.closest('[data-g]');if(!box)return;const[kind,id]=box.dataset.g.split(':');const s=box.querySelector('[data-gs]').value,en=box.querySelector('[data-ge]').value;
+$('#tlChart').addEventListener('change',async e=>{const box=e.target.closest('[data-g]');if(!box)return;const[kind,id]=box.dataset.g.split(':');const s=box.querySelector('[data-gs]').value,en=box.querySelector('[data-ge]').value;const isS=e.target.hasAttribute('data-gs');
+ if(isS&&s===''){try{await gSave(kind,id,{gStart:'',gEnd:''});const x=kind==='z'?zOf(id):rOf(id);logAct(kind==='z'?x:zOf(x?.zoneId),kind==='r'?x:null,'plan',`Timeline: ${x?.name} dates cleared`)}catch{}return}
+ if(!isS&&en===''){try{await gSave(kind,id,{gEnd:''})}catch{}return}
+ if(!okDate(e.target.value))return;
  const patch={};if(okDate(s))patch.gStart=s;if(okDate(en))patch.gEnd=en;if(patch.gStart&&!patch.gEnd&&!okDate(en))patch.gEnd=s;if(patch.gStart&&patch.gEnd&&patch.gEnd<patch.gStart)patch.gEnd=patch.gStart;
  try{await gSave(kind,id,patch);const x=kind==='z'?zOf(id):rOf(id);logAct(kind==='z'?x:zOf(x?.zoneId),kind==='r'?x:null,'plan',`Timeline: ${x?.name} ${sdate(patch.gStart||x?.gStart)} to ${sdate(patch.gEnd||x?.gEnd)}`)}catch{}});
 $('#tlChart').addEventListener('click',async e=>{if(tlFoldClick(e,renderTimeline))return;const box=e.target.closest('[data-g]');if(!box)return;const[kind,id]=box.dataset.g.split(':');

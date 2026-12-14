@@ -36,7 +36,7 @@ $('#uMail').addEventListener('input',()=>{uDirty=true});
 $('#uCopy').addEventListener('click',async()=>{const el=$('#uMail');const html=el.innerHTML,txt=el.innerText;
  try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]);$('#uMsg').textContent='Copied with formatting. Paste it into your email.'}
  catch{try{const r=document.createRange();r.selectNodeContents(el);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);document.execCommand('copy');sel.removeAllRanges();$('#uMsg').textContent='Copied with formatting. Paste it into your email.'}catch{$('#uMsg').textContent='Select the email text and press Ctrl+C to copy.'}}});
-$('#setupForm').addEventListener('input',()=>setupDirty=true);
+$('#setupForm').addEventListener('input',e=>{if(e.target.id!=='sMapOn')setupDirty=true});
 $('#setupForm').addEventListener('submit',async e=>{if(!isMgr){e.preventDefault();return}e.preventDefault();const v=s=>$(s).value.trim();
  const upd={name:v('#sName'),customer:v('#sCust'),job:v('#sJob'),address:v('#sAddr'),contactName:v('#sCName'),contactEmail:v('#sCEmail'),cc:v('#sCc'),start:v('#sStart'),closed:!!$('#sClosed').value,
   pcName:v('#sPcN'),pcPhone:v('#sPcP'),pcEmail:v('#sPcE'),pmName:v('#sPmN'),pmPhone:v('#sPmP'),pmEmail:v('#sPmE'),stakeLink:v('#sLink')};

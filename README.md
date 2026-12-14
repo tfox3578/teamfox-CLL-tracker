@@ -24,8 +24,8 @@ Right now it runs as a Claude artifact. The plan is to rebuild it on Microsoft A
 
 | Role | Who | Can do |
 |---|---|---|
-| Manager | PM, PC, office | Everything, including Setup and Sharing |
-| Crew | Field techs | Rooms, schedules, map. No Setup, Sharing or Daily update |
+| Manager | PM, PC, office | Everything, including Close out, Daily update, Sharing and Setup |
+| Crew | Field techs | Rooms, Board, Timeline, schedules, map. No Close out, Daily update, Sharing or Setup |
 | Viewer | Stakeholders | Stakeholder View only |
 
 ## Layout
