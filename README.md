@@ -4,6 +4,8 @@ Job progress tracker for commercial large loss (CLL) work. PMs, PCs and crews tr
 
 Right now it runs as a Claude artifact. The plan is to rebuild it on Microsoft Azure (see below).
 
+**Demo:** https://tfox3578.github.io/teamfox-CLL-tracker/ is the same app with made-up data. Nothing is saved, and changes reset when you reload. Use the bar at the top to switch between Manager, Crew and Stakeholder.
+
 ## What it does
 
 - **Zones and rooms:** scope checklists, a drying stage slider, crew sign-in, room updates, open issues and photos.
@@ -30,7 +32,9 @@ Right now it runs as a Claude artifact. The plan is to rebuild it on Microsoft A
 
 ```
 src/         source (head.html = CSS and markup, app1-7.js = logic)
-build.py     joins src/ into index.html and stamps the build code
+build.py     joins src/ into index.html, stamps the build code, writes the demo to docs/
+docs/        GitHub Pages demo (built, don't edit)
+demo/        demo-only banner and role picker
 index.html   built app, ready to publish
 test/        Playwright tests with a mock of the artifact runtime
 icons, manifest.json, servpro-logo.png, thumb.png

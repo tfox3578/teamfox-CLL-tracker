@@ -19,3 +19,20 @@ html = "".join((ROOT / "src" / f).read_text() for f in ORDER)
 code = base64.b32encode(hashlib.sha256(html.encode()).digest()).decode()[:6]
 (ROOT / "index.html").write_text(html.replace("XXXXXX", code))
 print("Build", code)
+
+# GitHub Pages demo: the same app running on made-up data with an in-memory stand-in for the
+# Claude runtime (no sign-in, nothing saved). Served from docs/.
+import json, shutil
+docs = ROOT / "docs"
+docs.mkdir(exist_ok=True)
+data = (ROOT / "test" / "data_demo.json").read_text()
+mock = (ROOT / "test" / "mock.js").read_text()
+banner = (ROOT / "demo" / "banner.js").read_text()
+shim = f"<script>{banner}\nwindow.__DATA={data};\n{mock}</script>"
+page = html.replace("XXXXXX", code).replace("<head>", "<head>\n" + shim, 1)
+page = page.replace("<title>Field Tracker", "<title>Field Tracker demo", 1)
+(docs / "index.html").write_text(page)
+for f in ["servpro-logo.png", "thumb.png", "icon-32.png", "icon-180.png", "icon-192.png", "icon-512.png", "manifest.json"]:
+    shutil.copy(ROOT / f, docs / f)
+(docs / ".nojekyll").write_text("")
+print("Demo written to docs/")
