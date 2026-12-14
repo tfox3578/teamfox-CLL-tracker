@@ -71,8 +71,8 @@ async def main():
     await click(55,30)
     print('rooms now:',len((await last())['rooms']),'pts of new:',len((await last())['rooms'][-1]['p'])//2)
     # room break: split Unit 308 (x30-50, y10-28) vertically at x=40
-    await pg.click('[data-me=split]');await drag([(40,10.2),(40,27.8)])
-    rs=(await last())['rooms'];print('after split rooms:',len(rs),[len(r['p'])//2 for r in rs])
+    # (Room break tool was removed; split step skipped)
+    print('room break tool gone:',await pg.evaluate("!document.querySelector('[data-me=split]')"))
     # curve: bend top wall of new room
     await pg.click('[data-me=curve]');await drag([(62,30.2),(62,27)])
     print('curves:',[r['cv'] for r in (await last())['rooms'] if r['cv']])
