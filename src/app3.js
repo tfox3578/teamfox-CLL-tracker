@@ -13,7 +13,7 @@ function renderSetup(){
  <label>Start date<input id="sStart" type="date" value="${v('start')}"></label>
  <label>Stakeholder View link (for emails)<input id="sLink" type="url" placeholder="https://" value="${v('stakeLink')}"></label>
  <label>Estimated days<input id="sEst" type="number" min="1" value="${v('estDays')}"></label>
- <label>Flag rooms with no update after (days, 0 = off)<input id="sStale" type="number" min="0" value="${esc(staleN())}"></label>
+ <label>Flag rooms with no update after (days, 0 = off; rooms that are drying are skipped)<input id="sStale" type="number" min="0" value="${esc(staleN())}"></label>
  <label>Flag drying longer than (days, 0 = off)<input id="sDryN" type="number" min="0" value="${esc(dryN())}"></label>
  <label class="ck" style="grid-column:1/-1"><input type="checkbox" id="sMapOn" ${p.mapOn?'checked':''}> Use the affected area map on this project (optional). Adds a Map tab for sketching rooms and marking affected floors, walls and ceilings. Saves as soon as you tap it. <b id="sMapMsg" class="sm" style="color:var(--grn2)"></b></label>
  <label>Status<select id="sClosed"><option value="">Active</option><option value="1"${p.closed?' selected':''}>Closed</option></select></label>
