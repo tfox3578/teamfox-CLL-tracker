@@ -1,0 +1,38 @@
+import asyncio,json
+from playwright.async_api import async_playwright
+html=open('new.html').read();mock=open('test/mock.js').read()
+d=json.load(open('test/data_demo.json'));PID='p8lad6ocfqo0wix3gv9h'
+async def main():
+  async with async_playwright() as p:
+    b=await p.chromium.launch();pg=await b.new_page(viewport={'width':1100,'height':900},device_scale_factor=1)
+    await pg.route('**/*',lambda r:r.fulfill(body=html,content_type='text/html') if r.request.url.startswith('http://t/') else r.abort())
+    await pg.add_init_script(f"window.__DATA={json.dumps(d)};window.__ROLE='mgr';"+mock)
+    await pg.goto(f'http://t/#p-{PID}');await pg.wait_for_timeout(700);E=pg.evaluate;W=lambda n=300:pg.wait_for_timeout(n)
+    await E("document.querySelector('[data-t=update]').click()");await W()
+    async def setd(x):
+      await E(f"const i=document.querySelector('#uDate');i.value='{x}';i.dispatchEvent(new Event('change',{{bubbles:true}}))");await W()
+      return await E("[document.querySelector('#uRecap').checked,document.querySelector('#uRecapInfo').textContent,document.querySelector('#uOutlook').href.includes('Weekly%20Recap')]")
+    print('Tue 12-15',await setd('2026-12-15'))
+    print('Fri 12-18',await setd('2026-12-18'))
+    t=await E("document.querySelector('#uMail').innerText");print('has recap heading',('Weekly recap' in t),'| intro:',t.split('\n')[2][:160])
+    await E("const n=document.querySelector('#uWkNote');n.value='Demo wrapped on the 3rd floor.';n.dispatchEvent(new Event('input',{bubbles:true}))");await W()
+    print('note in mail','Demo wrapped' in await E("document.querySelector('#uMail').innerText"))
+    el=await pg.query_selector('#uMail');await el.screenshot(path='test/recap_mail.png')
+    await E("document.querySelector('#uCopy').click()");await W(600)
+    print('msg:',await E("document.querySelector('#uMsg').textContent"))
+    w=await E("(()=>{const r=__DATA['projects/p8lad6ocfqo0wix3gv9h/reports']['2026-12-14'];return [r.status,r.snap.ws,r.snap.we,r.note,!!r.sentAt]})()");print('report',w)
+    print('Sat 12-19',await setd('2026-12-19'))
+    print('Fri 12-25',await setd('2026-12-25'))
+    await E("document.querySelector('[data-a=int]').click()");await W()
+    print('internal info',await E("document.querySelector('#uRecapInfo').textContent"))
+    await E("document.querySelector('[data-t=share]').click()");await W(500)
+    print('share text ok', 'Copying the daily email' in await E("document.querySelector('#shReport').innerText"))
+    await E("document.querySelector('[data-t=update]').click()");await W()
+    await E("document.querySelector('[data-a=cust]').click()");await W()
+    await setd('2026-12-12')
+    await E("const c=document.querySelector('#uRecap');c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}))");await W()
+    t=await E("document.querySelector('#uMail').innerText");print('both intro:',t.split('\n')[2][:200]);print('sections',[x for x in t.split('\n') if x in('Where the job stands','Today\'s summary','Progress by area','Completed this week by area','Notes from the project manager this week','Notes from the project manager') or x.startswith('Weekly recap')])
+    el=await pg.query_selector('#uMail');await el.screenshot(path='test/recap_both.png')
+    print('ERR',await E('__ERR'))
+    await b.close()
+asyncio.run(main())

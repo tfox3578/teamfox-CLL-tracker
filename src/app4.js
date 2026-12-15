@@ -23,7 +23,10 @@ function renderShare(){
 const sortDocs=()=>[...docs].sort((a,b)=>num(b.at)-num(a.at));
 /* weekly report */
 function weeks(){const t=weekStart(today());let s=okDate(P.start)?weekStart(P.start):t;if(s>t)return[s];const out=[];for(let w=t;w>=s&&out.length<52;w=addDays(w,-7))out.push(w);return out}
-function buildSnap(ws){const we=addDays(ws,6),inW=d=>d>=ws&&d<=we;const cur=stageIdx();
+const wkLast=ws=>addDays(ws,Math.min(7,Math.max(5,+P?.workWeek||5))-1);
+function recapFrom(ws,to){const pr=reports.find(r=>r.id===addDays(ws,-7)&&r.status==='approved'&&okDate(r.snap?.we));let f=ws;if(pr){const n=addDays(pr.snap.we,1);if(n<ws)f=n}if(okDate(P?.start)&&P.start>f&&P.start<=(to||addDays(ws,6)))f=P.start;return f}
+function recapOn(d){const ws=weekStart(d),last=wkLast(ws);if(d<last)return false;if(d===last)return true;const r=reports.find(x=>x.id===ws);if(r?.status==='approved'&&r.snap?.we&&r.snap.we!==d)return false;return true}
+function buildSnap(ws,we0){const we=we0||addDays(ws,6),inW=d=>d>=ws&&d<=we;const cur=stageIdx();
  const stillDone=new Set(rooms.flatMap(r=>items(r).filter(i=>i.done&&!i.auto).map(i=>r.id+'|'+i.text)));const doneActs=acts.filter(a=>a.kind==='done'&&inW(a.date)&&stillDone.has(a.roomId+'|'+a.item));
  return{showTl:!!P.showTimeline,ws,we,name:P.name||'',address:P.address||'',customer:P.customer||'',stage:cur>=0?STAGES[cur]:'',stageN:cur+1,pct:avg(rooms),rooms:rooms.length,complete:rooms.filter(roomDone).length,drying:dryingRooms().length,
   tasks:new Set(doneActs.map(a=>a.roomId+'|'+a.item)).size,
@@ -51,16 +54,16 @@ function renderReport(){const ws=weeks();if(!repWeek||!ws.includes(repWeek))repW
  <div class="grid2" style="margin-top:8px"><label>Week<select id="repWk">${ws.map(w=>`<option value="${w}"${w===repWeek?' selected':''}>Week of ${esc(fdate(w))}</option>`).join('')}</select></label></div>
  <label style="margin-top:8px">Summary for the week (PM or coordinator)<textarea id="repNote" style="min-height:90px" ${ap?'disabled':''} placeholder="Highlights, what's next, anything the owner should know">${esc(rep.note||'')}</textarea></label>
  <div class="row" style="margin-top:8px">${ap?'':'<button type="button" id="repDraft">Draft from progress</button>'}<button type="button" id="repPrev">Preview</button>${ap?`<button type="button" class="pri" id="repPrintB">Print or save as PDF</button><button type="button" class="lnk" id="repUnap">Withdraw approval</button>`:`<button type="button" id="repSave">Save draft</button><button type="button" class="grn" id="repAp">Approve report</button>`}</div>
- <p class="xs mut" style="margin:6px 0 0">${ap?`Approved ${esc(tdate(rep.approvedAt))} by ${who(rep.approvedBy)}. It shows on the Stakeholder View under Weekly reports, frozen as approved.`:'Approving freezes the numbers as they are now and adds it to the Stakeholder View. Nothing is emailed.'}</p>`;
+ <p class="xs mut" style="margin:6px 0 0">${ap?`Approved ${esc(tdate(rep.approvedAt))} by ${who(rep.approvedBy)}. It shows on the Stakeholder View under Weekly reports, frozen as approved.`:'Approving freezes the numbers as they are now and adds it to the Stakeholder View. Copying the daily email with the weekly recap included also approves it.'}</p>`;
  names($('#shReport'))}
 $('#v-share').addEventListener('input',e=>{if(e.target.id==='repNote')repDirty=true});
 $('#v-share').addEventListener('change',e=>{if(e.target.id==='repWk'){repWeek=e.target.value;repDirty=false;renderReport()}});
-$('#v-share').addEventListener('click',async e=>{const id=e.target.id;if(id==='repDraft'){const t=$('#repNote');t.value=draftSummary(repWeek,addDays(repWeek,6),{noSched:!P.showTimeline}).join('\n\n')+(t.value.trim()?'\n\n'+t.value.trim():'');repDirty=true;t.focus();return}
+$('#v-share').addEventListener('click',async e=>{const id=e.target.id;if(id==='repDraft'){const t=$('#repNote');t.value=draftSummary(recapFrom(repWeek),addDays(repWeek,6),{noSched:!P.showTimeline}).join('\n\n')+(t.value.trim()?'\n\n'+t.value.trim():'');repDirty=true;t.focus();return}
  if(!['repPrev','repSave','repAp','repUnap','repPrintB'].includes(id))return;
  const rep=reports.find(r=>r.id===repWeek)||{};const note=$('#repNote')?.value.trim()??'';const ref=db.doc(`projects/${pid}/reports/${repWeek}`);
- try{if(id==='repPrev')viewReport(rep.status==='approved'?rep:{note,snap:buildSnap(repWeek)},rep.status==='approved');
+ try{if(id==='repPrev')viewReport(rep.status==='approved'?rep:{note,snap:buildSnap(recapFrom(repWeek),addDays(repWeek,6))},rep.status==='approved');
   if(id==='repSave'){const{id:_x,...rest}=rep;await ref.set({...rest,week:repWeek,note,status:'draft',by:me.id||null,at:Date.now()});repDirty=false}
-  if(id==='repAp'){await ref.set({week:repWeek,note,status:'approved',snap:buildSnap(repWeek),approvedBy:me.id||null,approvedAt:Date.now(),by:me.id||null,at:Date.now()});repDirty=false;logAct(null,null,'share',`Weekly report for week of ${fdate(repWeek)} approved`)}
+  if(id==='repAp'){await ref.set({week:repWeek,note,status:'approved',snap:buildSnap(recapFrom(repWeek),addDays(repWeek,6)),approvedBy:me.id||null,approvedAt:Date.now(),by:me.id||null,at:Date.now()});repDirty=false;logAct(null,null,'share',`Weekly report for week of ${fdate(repWeek)} approved`)}
   if(id==='repUnap'){await ref.update({status:'draft'})}
   if(id==='repPrintB')printReport(rep)}catch(er){alertMsg(er)}});
 const alertMsg=er=>{const p=$('#shReport .xs');if(p)p.textContent='Could not save: '+(er?.message||er?.code||er)};
@@ -137,4 +140,4 @@ $('#skBody').addEventListener('click',e=>{const mz=e.target.closest('[data-skmz]
  const b=e.target.closest('[data-rep]');if(!b)return;const r=reports.find(x=>x.id===b.dataset.rep);if(r)viewReport(r,true)});
 function renderAll(){if(!P)return;if(!canW&&tab!=='stake')tab='stake';syncTabs();if(tab==='map'&&!P.mapOn){tab='zones';show('zones')}
  if(tab==='zones')renderZones();if(tab==='board')renderBoard();if(tab==='timeline')renderTimeline();if(tab==='activity')renderActivity();if(tab==='paper')renderPaper();if(tab==='share')renderShare();if(tab==='closeout')renderCloseout();if(tab==='stake')renderStake();if(tab==='map')renderMap();if(tab==='dry'&&typeof renderDry==='function')renderDry();
- if(tab==='update'){if(!$('#uDate').value)$('#uDate').value=today();if(!uDirty)updText();else updLinks()}if(tab==='setup'&&!setupDirty)renderSetup();if(tab==='setup'&&typeof renderDrySetup==='function')renderDrySetup();if(live&&dlg.open)live()}
+ if(tab==='update'){if(!$('#uDate').value){$('#uDate').value=today();setRecap()}if(!uDirty)updText();else updLinks()}if(tab==='setup'&&!setupDirty)renderSetup();if(tab==='setup'&&typeof renderDrySetup==='function')renderDrySetup();if(live&&dlg.open)live()}

@@ -126,13 +126,14 @@ const EM={h:'font-family:Arial,Helvetica,sans-serif;color:#1f2a26;font-size:14px
  th:'text-align:left;background:#eef3f0;border:1px solid #cfd8d3;padding:6px 8px;font-weight:bold',td:'text-align:left;border:1px solid #cfd8d3;padding:6px 8px;vertical-align:top'};
 async function updText(){
  const d=$('#uDate').value||today();const day=acts.filter(a=>a.date===d);const internal=aud==='int';const cur=stageIdx();const e=esc;
- const H=[`<div style="${EM.h}">`,`<p style="margin:0 0 10px">Hello${P.contactName?' '+e(P.contactName.split(' ')[0]):''},</p>`,`<p style="margin:0 0 6px">Here is the daily progress update for <b>${e(P.name||'the project')}</b> for <b>${e(ldate(d))}</b>.</p>`];
+ const rc=!!$('#uRecap')?.checked,rf=rc?recapFrom(weekStart(d),d):d,dp=!rc||day.length>0||!!narrOf(d)?.text||signins.some(s=>s.date===d&&entriesOf(s).length);
+ const H=[`<div style="${EM.h}">`,`<p style="margin:0 0 10px">Hello${P.contactName?' '+e(P.contactName.split(' ')[0]):''},</p>`,`<p style="margin:0 0 6px">${dp?`Here is the daily progress update for <b>${e(P.name||'the project')}</b> for <b>${e(ldate(d))}</b>${rc?`, followed by the weekly recap for <b>${e(fdate(rf))} to ${e(fdate(d))}</b>`:''}.`:`Here is the weekly recap for <b>${e(P.name||'the project')}</b> for <b>${e(fdate(rf))} to ${e(fdate(d))}</b>.`}</p>`];
  H.push(`<div style="${EM.h2}">Where the job stands</div><p style="margin:0">${cur>=0?`Project stage: <b>${e(STAGES[cur])}</b> (stage ${cur+1} of 6${cur<5?`; next: ${e(STAGES[cur+1])}`:''}). `:''}<b>${avg(rooms)}%</b> complete, counting work and drying. ${rooms.filter(roomDone).length} of ${rooms.length} areas complete${dryingRooms().length?`, ${dryingRooms().length} drying`:''}.</p>`);
  if(internal||P.showBudget){const ph=t=>`<span style="background:#fff1e7;color:#9b3d08;padding:0 4px">[${t}]</span>`;
   H.push(`<div style="${EM.h2}">Budget</div><p style="margin:0">Burn to date: <b>${P.burn?e(money(P.burn)):ph('$ burn to date')}</b>${P.burn&&P.burnAsOf?` as of ${e(fdate(P.burnAsOf))}`:''}${P.rom?`<br>Original estimate (ROM): ${e(money(P.rom))}`:''}</p>`)}
- if(rooms.length){const sm=draftSummary(d,d).filter(x=>!/complete \(work and drying\)/.test(x));H.push(`<div style="${EM.h2}">Today's summary</div><ul style="margin:0;padding-left:20px">${sm.map(x=>`<li style="margin:2px 0">${e(x)}</li>`).join('')}</ul>`)}
- const nr=narrOf(d);if($('#uNarr').checked&&nr?.text&&nr.inEmail!==false)H.push(`<div style="${EM.h2}">Notes from the project manager</div><p style="margin:0;white-space:pre-wrap">${e(nr.text)}</p>`);
- if(zones.length){H.push(`<div style="${EM.h2}">Progress by area</div>`);
+ if(dp&&rooms.length){const sm=draftSummary(d,d).filter(x=>!/complete \(work and drying\)/.test(x));H.push(`<div style="${EM.h2}">Today's summary</div><ul style="margin:0;padding-left:20px">${sm.map(x=>`<li style="margin:2px 0">${e(x)}</li>`).join('')}</ul>`)}
+ const nr=narrOf(d);if(dp&&$('#uNarr').checked&&nr?.text&&nr.inEmail!==false)H.push(`<div style="${EM.h2}">Notes from the project manager</div><p style="margin:0;white-space:pre-wrap">${e(nr.text)}</p>`);
+ if(dp&&zones.length){H.push(`<div style="${EM.h2}">Progress by area</div>`);
   for(const z of sortBy(zones)){const rs=zRooms(z.id);const cw=crewOf(d,z.id);
    H.push(`<div style="${EM.zone}">${e(z.floor?z.floor+' · '+z.name:z.name)} <span style="font-weight:normal;color:#5b6661">· ${zPct(z.id)}% complete</span></div>`);
    if(internal&&cw.length)H.push(`<div style="font-size:13px;margin:0 0 4px">Crew today: ${e((await crewNames(cw)).join(', '))}</div>`);
@@ -142,13 +143,33 @@ async function updText(){
     const st=rStatus(r);const col=st[0]==='done'?'#00543c':st[0]==='drying'||st[0]==='out'?'#1d5fa0':'#1f2a26';
     H.push(`<tr><td style="${EM.td}"><b>${e(r.name)}</b></td><td style="${EM.td};color:${col}">${e(st[1])}</td><td style="${EM.td}">${rPct(r)}%</td><td style="${EM.td}">${done.length?e(done.join(', ')):'<span style="color:#7a8580">None</span>'}${added.length?`<br><i>Additional work:</i> ${e(added.join(', '))}`:''}</td>${internal?`<td style="${EM.td}">${notes.length?e(notes.join(' / ')):''}${r.issue?`<br><b style="color:#c4161c">Issue:</b> ${e(r.issue)}`:''}</td>`:''}</tr>`)}
    H.push('</table>')}}
- if(internal){const rq=reqFor(d);H.push(`<div style="${EM.h2}">Required schedules</div><p style="margin:0">${rq.map(q=>`${e(q.short)}: <b>${e(RS[reqState(d,q)][1])}</b>`).join(' &nbsp;·&nbsp; ')}</p>`)}
+ if(rc)H.push(recapMail(rf,d,dp,internal));
+ if(internal&&dp){const rq=reqFor(d);H.push(`<div style="${EM.h2}">Required schedules</div><p style="margin:0">${rq.map(q=>`${e(q.short)}: <b>${e(RS[reqState(d,q)][1])}</b>`).join(' &nbsp;·&nbsp; ')}</p>`)}
  if($('#uPlan').value.trim())H.push(`<div style="${EM.h2}">Plan for the next work day</div><p style="margin:0">${e($('#uPlan').value.trim())}</p>`);
  {const lk=String(P.stakeLink||'').trim();H.push(`<p style="margin:18px 0 0"><b>View live progress:</b> ${/^https:\/\//i.test(lk)?`<a href="${e(lk)}" style="color:#333F48">${e(lk)}</a>`:'<span style="background:#fff1e7;color:#9b3d08;padding:0 4px">[Stakeholder View link]</span>'}</p>`)}
  H.push(`<p style="margin:12px 0 0">Please let me know if you have any questions.</p></div>`);
  $('#uMail').innerHTML=H.join('');updLinks();
 }
+function recapMail(f,t,dp,internal){const e=esc,inR=x=>x>=f&&x<=t,H=[];const note=($('#uWkNote')?.value||'').trim();
+ H.push(`<div style="${EM.h2};border-top:2px solid #333F48;padding-top:12px;margin-top:24px">Weekly recap · ${e(fdate(f))} to ${e(fdate(t))}</div>`);
+ if(note)H.push(`<p style="margin:0 0 8px;white-space:pre-wrap">${e(note)}</p>`);
+ if(rooms.length){const sm=draftSummary(f,t,{noSched:!P.showTimeline}).filter(x=>!dp||!/complete \(work and drying\)/.test(x));H.push(`<ul style="margin:0;padding-left:20px">${sm.map(x=>`<li style="margin:2px 0">${e(x)}</li>`).join('')}</ul>`)}
+ if(zones.length){const wa=acts.filter(a=>a.kind==='done'&&inR(a.date));H.push(`<div style="${EM.h2}">Completed this week by area</div>`);
+  for(const z of sortBy(zones)){H.push(`<div style="${EM.zone}">${e(z.floor?z.floor+' · '+z.name:z.name)} <span style="font-weight:normal;color:#5b6661">· ${zPct(z.id)}% complete</span></div><table style="${EM.tbl}"><tr><th style="${EM.th};width:18%">Area</th><th style="${EM.th};width:20%">Status</th><th style="${EM.th};width:11%">Complete</th><th style="${EM.th}">Completed this week</th></tr>`);
+   for(const r of zRooms(z.id)){const cd=new Set(items(r).filter(i=>i.done&&!i.auto).map(i=>i.text));const done=[...new Set(wa.filter(a=>a.roomId===r.id).map(a=>a.item))].filter(x=>cd.has(x));const st=rStatus(r);const col=st[0]==='done'?'#00543c':st[0]==='drying'||st[0]==='out'?'#1d5fa0':'#1f2a26';
+    H.push(`<tr><td style="${EM.td}"><b>${e(r.name)}</b></td><td style="${EM.td};color:${col}">${e(st[1])}</td><td style="${EM.td}">${rPct(r)}%</td><td style="${EM.td}">${done.length?e(done.join(', ')):'<span style="color:#7a8580">None</span>'}</td></tr>`)}
+   H.push('</table>')}}
+ const ns=narrs.filter(n=>n.text&&inR(n.id)&&(internal||n.share)&&n.inEmail!==false&&!(dp&&n.id===t)).sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+ if(ns.length)H.push(`<div style="${EM.h2}">Notes from the project manager this week</div>${ns.map(n=>`<p style="margin:4px 0"><b>${e(fdate(n.id))}:</b> <span style="white-space:pre-wrap">${e(n.text)}</span></p>`).join('')}`);
+ return H.join('')}
+function setRecap(){const d=$('#uDate').value||today();const c=$('#uRecap');if(!c||!P)return;c.checked=recapOn(d);uWkDirty=false;syncRecap()}
+function syncRecap(){const d=$('#uDate').value||today(),on=!!$('#uRecap')?.checked,ws=weekStart(d);$('#uRecapBox').hidden=!on;if(!on)return;
+ const r=reports.find(x=>x.id===ws);if(!uWkDirty)$('#uWkNote').value=r?.note||'';
+ $('#uRecapInfo').textContent=`Covers ${fdate(recapFrom(ws,d))} to ${fdate(d)}. ${aud==='int'?'Internal copy: copying does not approve the weekly report.':r?.status==='approved'?'This week\u2019s report is already approved; copying the email updates it to match.':'Copying the email approves this week\u2019s report and adds it to the Stakeholder View.'}`}
+async function approveRecap(){const d=$('#uDate').value||today(),ws=weekStart(d),f=recapFrom(ws,d);if(!$('#uRecap')?.checked||aud==='int'||!isMgr)return '';
+ const note=($('#uWkNote')?.value||'').trim();await db.doc(`projects/${pid}/reports/${ws}`).set({week:ws,note,status:'approved',snap:buildSnap(f,d),approvedBy:me.id||null,approvedAt:Date.now(),sentAt:Date.now(),sentDay:d,by:me.id||null,at:Date.now()});
+ logAct(null,null,'share',`Weekly recap for ${fdate(f)} to ${fdate(d)} included in the daily email; weekly report approved`);return ' Weekly report approved and added to the Stakeholder View.'}
 function updLinks(){
  $('#uTo').textContent=aud==='int'?'Internal version: includes crew names, notes, issues and required schedules.':P.contactEmail?'To: '+P.contactEmail+(P.cc?' · CC: '+P.cc:''):'Add the customer contact email in Setup.';
- $('#uOutlook').href='https://outlook.office.com/mail/deeplink/compose?to='+encodeURIComponent(aud==='int'?'':(P.contactEmail||''))+(P.cc&&aud!=='int'?'&cc='+encodeURIComponent(P.cc):'')+'&subject='+encodeURIComponent(`${P.name||'Project'} - Daily Update ${fdate($('#uDate').value||today())}`);
+ $('#uOutlook').href='https://outlook.office.com/mail/deeplink/compose?to='+encodeURIComponent(aud==='int'?'':(P.contactEmail||''))+(P.cc&&aud!=='int'?'&cc='+encodeURIComponent(P.cc):'')+'&subject='+encodeURIComponent(`${P.name||'Project'} - ${$('#uRecap')?.checked?'Daily Update and Weekly Recap':'Daily Update'} ${fdate($('#uDate').value||today())}`);
 }
