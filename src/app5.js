@@ -16,6 +16,7 @@ function zoneDlg(zid){
  openDlg(`<div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(z.name)}</h2><button type="button" class="lnk mg" id="zdEdit">Rename / details</button></div><div class="sm mut">${esc(z.floor||'')}</div>
  <div class="pctbox"><div class="row" style="justify-content:space-between"><span class="big" id="zdPct"></span><span class="sm" id="zdSub"></span></div><div id="zdBar"></div><div class="sm mut" id="zdLeft"></div></div>
  <h3>Crew on site today</h3><div id="zdCrew" class="row"></div><div class="sm mut" style="margin-top:4px">Filled in from the crew assigned to each room.</div>
+ <div id="zdDryX"></div>
  <div class="row" style="justify-content:space-between"><h3>Rooms</h3><button type="button" class="mg" id="zdAddR">Add rooms</button></div>
  <div class="rlist" id="zdRooms"></div>
  ${isMgr&&canW?`<h3>Zone update for today</h3><div class="row wr"><textarea id="zdNote" placeholder="Anything about the whole zone: access, crew, delays" style="flex:1 1 260px;width:auto;min-height:60px"></textarea><button type="button" id="zdSaveNote">Add update</button></div>`:''}
@@ -24,9 +25,12 @@ function zoneDlg(zid){
   $('#zdPct').textContent=p+'%';$('#zdSub').textContent=rs.length?rs.filter(roomDone).length+' of '+rs.length+' rooms complete'+(rs.some(r=>dryStage(r)==='drying')?` · ${rs.filter(r=>dryStage(r)==='drying').length} drying`:''):'No rooms yet';$('#zdBar').innerHTML=bar(p);const t=tally(rs);$('#zdLeft').textContent=t.n?`${t.d} of ${t.n} tasks done · ${t.left} left across all rooms`:'';
   $('#zdRooms').innerHTML=rs.map(r=>{const rp=rPct(r);return`<button type="button" data-r="${esc(r.id)}"><span>${esc(r.name)} ${stChip(r)}${r.issue?' <span class="bad sm">issue</span>':''}</span>${bar(rp)}<span class="sm">${rp}%</span></button>`}).join('')||'<p class="sm mut">No rooms yet. A manager can add them.</p>';
   $('#zdNotes').innerHTML=recent(a=>a.zoneId===zid&&!a.roomId&&a.kind==='note');names($('#zdNotes'));
+  if(typeof dryZoneRender==='function')dryZoneRender(zid);
   const cr=crewOf(today(),zid);$('#zdCrew').innerHTML=cr.map(c=>`<span class="chip" style="font-size:14px;padding:4px 10px">${c.uid?who(c.uid):esc(c.name)}${c.rooms.length?` <span class="mut">· ${esc(c.rooms.join(', '))}</span>`:''}</span>`).join('')||'<span class="sm mut">No crew assigned to rooms in this zone today.</span>';names($('#zdCrew'));
  });
+ if(typeof dryZoneRender==='function')dryZoneRender(zid);
  live();
+ if(typeof dryZoneBind==='function')dryZoneBind(zid);
  $('#zdRooms').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b)roomDlg(b.dataset.r,true)});
  $('#zdAddR').addEventListener('click',()=>addRoomsDlg(zid));
  $('#zdEdit').addEventListener('click',()=>zoneEdit(zid));
@@ -85,6 +89,7 @@ function roomDlg(rid,fromZone){
  <h3>Open issue</h3><div class="row"><input id="rdIssue" style="flex:1 1 260px;width:auto" placeholder="None" ${canW?'':'disabled'}><button type="button" class="wr" id="rdSaveIss">Save issue</button></div>
  <h3>Photos</h3><div class="thumbs" id="rdThumbs"></div><input type="file" id="rdPh" accept="image/*" multiple class="wr" style="margin-top:8px">
  </div></div>
+ <div id="rdDryX"></div>
  ${foot('')}`,null,()=>{
   const r=rOf(rid);if(!r){dlg.close();return}const it=items(r),ap=autoPct(r),p=rPct(r),man=r.pctMode==='manual';{const mb=$('#rdMap');if(mb&&!mb.contains(document.activeElement))mb.innerHTML=roomMapHTML(r)}
   $('#rdPct').textContent=p+'%';$('#rdAuto').checked=!man;
@@ -105,8 +110,9 @@ function roomDlg(rid,fromZone){
   $('#rdCrew2').innerHTML=rc.map(c=>`<span class="chip" style="font-size:14px;padding:4px 4px 4px 10px">${c.uid?who(c.uid):esc(c.name)}${canW?`<button type="button" class="lnk" data-rm="${esc(c.k)}" aria-label="Remove" style="min-height:24px;padding:0 6px">✕</button>`:''}</span>`).join('')||'<span class="sm mut">No crew assigned yet today.</span>';
   const sug=crewOf(today(),null).filter(c=>!have.has(ckey(c)));
   $('#rdCrewSug').innerHTML=sug.length?'<span class="sm mut">On site today, tap to add:</span>'+sug.map(c=>`<button type="button" class="lnk" data-sug="${esc(c.uid?'u:'+c.uid:'n:'+c.name)}">+ ${c.uid?who(c.uid):esc(c.name)}</button>`).join(''):'';
-  names(dF);
+  names(dF);if(typeof dryRoomRender==='function')dryRoomRender(rid);
  });
+ if(typeof dryOpen!=='undefined')dryOpen[rid]={date:today(),taken:dryOpen[rid]?.taken};
  live();
  const ref=()=>db.doc(`projects/${pid}/rooms/${rid}`);
  const err=e=>msg('Could not save: '+(e?.message||e?.code||e));
@@ -136,6 +142,7 @@ function roomDlg(rid,fromZone){
  const guard=fn=>{if(isMgr||okRoom||assigned())return fn();pend=fn;$('#rdAsk').hidden=false;$('#rdAsk').scrollIntoView({block:'nearest'})};
  $('#rdAskYes').addEventListener('click',async()=>{okRoom=true;$('#rdAsk').hidden=true;let nm='';try{nm=(await user.profiles([me.id]))[me.id]?.name||''}catch{}await crewAdd({uid:me.id},nm||'me');const f=pend;pend=null;if(f)f()});
  $('#rdAskNo').addEventListener('click',()=>{okRoom=true;$('#rdAsk').hidden=true;const f=pend;pend=null;if(f)f()});
+ if(typeof dryRoomBind==='function')dryRoomBind(rid,guard);
  $('#rdDryS').addEventListener('change',e=>{const k=e.target.value;guard(async()=>{const rr=rOf(rid);const upd={dry:k,dryAt:today(),dryBy:me.id||null};if(k==='drying'&&!rr.dryStart)upd.dryStart=today();
   try{await ref().update(upd);logAct(zOf(rr.zoneId),rr,'dry','Drying: '+DRY.find(x=>x[0]===k)[1])}catch(er){err(er)}})});
  $('#rdDryClr').addEventListener('click',()=>guard(async()=>{const rr=rOf(rid);try{await ref().update({dry:null,dryAt:null,dryBy:null,dryStart:null});logAct(zOf(rr.zoneId),rr,'dry','Drying status cleared')}catch(er){err(er)}}));
@@ -166,7 +173,7 @@ function newProjDlg(){const src=projects.filter(p=>p.id);
   const scopeTpl=$('#nTpl').value.split('\n').map(s=>s.trim()).filter(Boolean).map(t=>({id:nid(),text:t}));
   const cp=$('#nCopy')?.value||'';const S=cp?projects.find(p=>p.id===cp):null;const doc={name:$('#nName').value.trim(),customer:$('#nCust').value.trim(),job:$('#nJob').value.trim(),start:$('#nStart').value,scopeTpl,created:Date.now(),by:me.id||null};
   if(S&&$('#nCT').checked)for(const k of['pcName','pcPhone','pcEmail','pmName','pmPhone','pmEmail'])if(S[k])doc[k]=S[k];
-  if(S&&$('#nCS').checked)for(const k of['estDays','staleDays','dryDays'])if(S[k]!=null)doc[k]=S[k];
+  if(S&&$('#nCS').checked)for(const k of['estDays','staleDays','dryDays','eqOn','rdOn','eqTypes','skShowEq','skShowRd','skDetail'])if(S[k]!=null)doc[k]=S[k];
   if(S)doc.copiedFrom=S.id;
   const ref=await db.collection('projects').add(doc);
   if(S&&$('#nCZ').checked){msg('Copying zones and rooms…');

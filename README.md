@@ -18,6 +18,7 @@ Right now it runs as a Claude artifact. The plan is to rebuild it on Microsoft A
 - **Affected area map (optional, per project):**
   - The sketch comes from a photo of a floor plan (Claude traces it) or is drawn by hand. Rooms can be any shape, with curved walls, room breaks, doors and removed walls.
   - Paint the affected floor and ceiling. Mark walls as 2', 4' or full height.
+- **Drying (optional, per project, switched on in Setup):** equipment placed and removed by room (or by zone for trailer desiccants and heaters) with dates and equipment-days; room, dehu exhaust, desiccant outlet, zone HVAC, outside and reference readings with GPP; moisture reading points tapped onto the room sketch, with cut-out handling; one visit per day, each entry logged by name; and a printable Dry Report, with a final copy saved when the job is marked Completed.
 - **Setup:** managers only.
 
 ## Roles
@@ -48,7 +49,7 @@ icons, manifest.json, servpro-logo.png, thumb.png
 | app4.js | Sharing, Stakeholder View and reports |
 | app5.js | Room screen and new projects |
 | app6.js | Startup and live data |
-| app7.js | Affected area map |
+| app7.js, app8.js | Affected area map |
 
 ## Build and test
 

@@ -100,7 +100,7 @@ function exportRows(){const zl=sortBy(zones),out=[['Zone','Floor','Room','Sq ft'
  return out}
 async function doExport(kind){const m=$('#expMsg');if(!isMgr||!P){return}await dlReady;if(!dlNs){m.textContent='Saving files is not available in this view. Open the app in a browser on a computer to export.';return}
  const base=`Field Tracker - ${fileSafe(P.name)} - ${today()}`;let filename,data;
- if(kind==='json'){filename=base+'.json';data=JSON.stringify({app:'Field Tracker',format:1,build:BUILD,exportedAt:new Date().toISOString(),exportedBy:me?.name||'',projectId:pid,project:P,zones,rooms,schedules:forms,signins,activity:acts,documents:docs,narratives:narrs,reports,maps},null,1)}
+ if(kind==='json'){filename=base+'.json';data=JSON.stringify({app:'Field Tracker',format:1,build:BUILD,exportedAt:new Date().toISOString(),exportedBy:me?.name||'',projectId:pid,project:P,zones,rooms,schedules:forms,signins,activity:acts,documents:docs,narratives:narrs,reports,maps,equipment:equipEv,readingPoints:points,readings:reads},null,1)}
  else{filename=base+' - rooms.csv';data='\ufeff'+exportRows().map(r=>r.map(csvCell).join(',')).join('\r\n')}
  m.textContent='Preparing…';
  try{await dlNs.save({filename,data});m.textContent='Saved '+filename}

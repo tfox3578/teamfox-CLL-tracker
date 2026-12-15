@@ -2,14 +2,14 @@
 /* ---------- data ---------- */
 function stopSubs(){subs.forEach(u=>{try{u()}catch{}});subs=[]}
 function openProject(id){
- stopSubs();maps=[];mapLocal=null;mapZ='';mapUndo=[];mapShape='';mapMode='paint';pid=id;P=projects.find(p=>p.id===id)||null;zones=[];rooms=[];acts=[];forms=[];signins=[];docs=[];narrs=[];reports=[];repWeek='';repDirty=false;actMore=0;setupDirty=uDirty=narrDirty=shDirty=false;renderSel();
+ stopSubs();maps=[];mapLocal=null;mapZ='';mapUndo=[];mapShape='';mapMode='paint';pid=id;P=projects.find(p=>p.id===id)||null;equipEv=[];points=[];reads=[];dryJobDate='';zones=[];rooms=[];acts=[];forms=[];signins=[];docs=[];narrs=[];reports=[];repWeek='';repDirty=false;actMore=0;setupDirty=uDirty=narrDirty=shDirty=false;renderSel();
  if(!P){renderHome();return}
  if(!canW)tab='stake';show(tab);renderAll();
  const fail=w=>e=>setStatus(w+' unavailable ('+(e?.code||e)+')');
  const sub=(c,set,w)=>subs.push(db.collection(`projects/${id}/${c}`).onSnapshot(s=>{set(s.docs.map(d=>({id:d.id,...d.data()})));renderAll()},fail(w)));
  sub('zones',v=>zones=v,'Zones');sub('rooms',v=>rooms=v,'Rooms');
  sub('forms',v=>forms=v.sort((x,y)=>num(y.at)-num(x.at)),'Schedules');sub('signins',v=>signins=v,'Sign-ins');
- sub('activity',v=>acts=v.sort((x,y)=>num(y.at)-num(x.at)),'Activity');sub('docs',v=>docs=v,'Documents');sub('narr',v=>narrs=v,'Narrative');sub('reports',v=>reports=v,'Reports');sub('maps',v=>{maps=v;if(mapLocal&&!mapDrag&&!mapSaveT)mapLocal=null},'Map');
+ sub('activity',v=>acts=v.sort((x,y)=>num(y.at)-num(x.at)),'Activity');sub('equip',v=>equipEv=v,'Equipment');sub('points',v=>points=v,'Reading points');sub('reads',v=>reads=v,'Readings');sub('docs',v=>docs=v,'Documents');sub('narr',v=>narrs=v,'Narrative');sub('reports',v=>reports=v,'Reports');sub('maps',v=>{maps=v;if(mapLocal&&!mapDrag&&!mapSaveT)mapLocal=null},'Map');
 }
 function route(){const h=location.hash.slice(1);if(h.startsWith('p-')){const id=h.slice(2);if(id!==pid||!subs.length)openProject(id);else{show(tab);renderAll()}}else{stopSubs();pid='';P=null;renderSel();renderHome()}}
 
