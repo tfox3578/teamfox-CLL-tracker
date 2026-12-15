@@ -35,8 +35,8 @@ function renderSetup(){
 function renderPaper(){
  const d=today(),dt=dayType(d),rq=reqFor(d),auto=!P.dayType?.[d];
  $('#pReq').innerHTML=`<div class="row" style="justify-content:space-between"><h3 style="margin:0">Required today · ${esc(fdate(d))}</h3><b class="${rq.some(q=>reqState(d,q)==='miss')?'bad':''}">${rq.filter(q=>reqState(d,q)!=='miss').length} of ${rq.length} uploaded</b></div>
- <div class="row" style="margin:8px 0"><div class="seg" role="group" aria-label="Day type"><button type="button" data-dt="work" aria-pressed="${dt==='work'}" ${canW?'':'disabled'}>Work day (3)</button><button type="button" data-dt="equip" aria-pressed="${dt==='equip'}" ${canW?'':'disabled'}>Equipment only (1)</button></div><span class="xs mut">${auto?'Set automatically: equipment-only when no crew is assigned and a room is still drying.':'Set by hand. <button type="button" class="lnk xs" data-dt="auto">Back to automatic</button>'}</span></div>
- ${rq.map(q=>{const st=reqState(d,q);return`<div class="req"><span><b>${esc(q.label)}</b> <span class="chip ${RS[st][0]}">${RS[st][1]}</span></span>${st==='miss'&&canW?`<button type="button" class="wr" data-addf="${esc(q.label)}">Upload</button>`:'<span></span>'}</div>`}).join('')}
+ <div class="row" style="margin:8px 0"><div class="seg" role="group" aria-label="Day type"><button type="button" data-dt="work" aria-pressed="${dt==='work'}" ${canW&&isMgr?'':'disabled'}>Work day (3)</button><button type="button" data-dt="equip" aria-pressed="${dt==='equip'}" ${canW&&isMgr?'':'disabled'}>Equipment only (1)</button></div><span class="xs mut">${auto?'Set automatically: equipment-only when no crew is assigned and a room is still drying.':'Set by hand.'+(isMgr?' <button type="button" class="lnk xs" data-dt="auto">Back to automatic</button>':'')}</span></div>
+ ${rq.map(q=>{const st=reqState(d,q);return`<div class="req"><span><b>${esc(q.label)}</b> <span class="chip ${RS[st][0]}">${RS[st][1]}</span></span>${st==='miss'&&canW&&(isMgr||q.label===REQF[0])?`<button type="button" class="wr" data-addf="${esc(q.label)}">Upload</button>`:st==='miss'&&canW?'<span class="xs mut">Office uploads</span>':'<span></span>'}</div>`}).join('')}
  <p class="xs mut" style="margin:8px 0 0">Optional: A Additional Workers, C-1 Equipment Validation, D Subcontract, D-1 PO, E Miscellaneous, E-1, F-1, Initial Job Setup.</p>`;
  const fl=$('#pFilt').value,ty=$('#pTypeF').value;
  const list=forms.filter(f=>(!ty||f.type===ty)&&(!fl||(fl==='pub'?f.pub:fl==='entered'?f.status==='entered':f.status!=='entered')));
@@ -45,14 +45,14 @@ function renderPaper(){
   return`<div class="card go" tabindex="0" data-f="${esc(f.id)}"><div class="row" style="justify-content:space-between"><b>${esc(f.type)}</b><span class="chip ${c}">${t}</span></div><div class="sm mut">${pg.length} page${pg.length===1?'':'s'} · ${who(f.by)} · ${esc(ftime(f.at))}</div>${f.note?`<div class="sm">${esc(f.note)}</div>`:''}<div class="thumbs" style="margin-top:8px">${pg.slice(0,4).map(id=>`<img alt="Page" src="/_blob/${encodeURIComponent(id)}">`).join('')}${pg.length>4?`<span class="sm mut" style="align-self:center">+${pg.length-4}</span>`:''}</div></div>`}).join('')+'</div>'}).join(''):'<div class="empty"><p class="mut">No schedules yet. Tap Upload schedule and take a photo of each page.</p></div>';
  names($('#pList'));perms($('#v-paper'));
 }
-$('#pReq').addEventListener('click',async e=>{const t=e.target.closest('[data-dt]');if(t&&canW){const v=t.dataset.dt;try{await db.doc('projects/'+pid).update({dayType:{[today()]:v==='auto'?null:v}})}catch{}return}
+$('#pReq').addEventListener('click',async e=>{const t=e.target.closest('[data-dt]');if(t&&canW&&isMgr){const v=t.dataset.dt;try{await db.doc('projects/'+pid).update({dayType:{[today()]:v==='auto'?null:v}})}catch{}return}
  const a=e.target.closest('[data-addf]');if(a)paperDlg(null,a.dataset.addf)});
 function formOpts(sel){const o=t=>`<option${t===sel?' selected':''}>${esc(t)}</option>`;const extra=sel&&![...REQF,...OPTF].includes(sel)?o(sel):'';return`<optgroup label="Required every day">${REQF.map(o).join('')}</optgroup><optgroup label="Optional">${OPTF.map(o).join('')}${extra}</optgroup>`}
 function paperDlg(fid,preset){
  const f=fid?forms.find(x=>x.id===fid):null;if(fid&&!f)return;
- let pages=[...(f?.pages||[])],busy=0;const office=isMgr&&canW;
+ let pages=[...(f?.pages||[])],busy=0;const office=isMgr&&canW;const crewA=!isMgr;const ro=crewA&&f&&f.type!==REQF[0];
  openDlg(`<h2 style="margin:0 0 12px">${f?esc(f.type):'Upload schedule'}</h2>
- <div class="grid2"><label>Schedule<select id="pfT">${formOpts(f?.type||preset||REQF[0])}</select></label><label>Date on the schedule<input id="pfD" type="date" value="${esc(f?.date||today())}"></label></div>
+ <div class="grid2"><label>Schedule${crewA?`<select id="pfT" disabled><option>${esc(ro?f.type:REQF[0])}</option></select>`:`<select id="pfT">${formOpts(f?.type||preset||REQF[0])}</select>`}</label><label>Date on the schedule<input id="pfD" type="date" value="${esc(f?.date||today())}"></label></div>
  <h3>Pages <span class="sm mut" id="pfCnt"></span></h3>
  <div class="pages" id="pfPages"></div>
  <div class="row wr" style="margin-top:10px"><label style="margin:0"><span style="display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border-radius:6px;background:var(--orgd);color:#fff;font-weight:700;cursor:pointer">Take photo of a page</span><input type="file" id="pfCam" accept="image/*" capture="environment" hidden></label>
@@ -64,10 +64,10 @@ function paperDlg(fid,preset){
  <div class="row">${pages.length?`<a href="/_blob/${encodeURIComponent(pages[0])}" target="_blank" rel="noopener" class="sm">Open page 1</a>`:''}
  ${f.status==='entered'?`<button type="button" id="pfUnent">Undo entered</button>${f.pub?'<button type="button" id="pfUnpub">Unpublish</button>':'<button type="button" class="grn" id="pfPub">Publish to stakeholders</button>'}`:'<button type="button" class="grn" id="pfEnt">Mark entered in T&amp;M system</button>'}</div>
  <button type="button" class="lnk bad" id="pfDel" style="margin-top:12px">Delete this schedule</button>`:f?`<p class="sm mut">Status: ${fStatus(f)[1]}. The office enters it and decides whether to publish it.</p>`:''}
- ${foot(f?'Save changes':'Send to office')}`,async()=>{
+ ${ro?'':foot(f?'Save changes':'Send to office')}`,ro?null:async()=>{
   if(busy)throw new Error('Wait for the photos to finish uploading.');
   if(!pages.length)throw new Error('Add at least one page.');
-  const data={type:$('#pfT').value,date:$('#pfD').value||today(),note:$('#pfN').value.trim(),pages};
+  const data={type:crewA?REQF[0]:$('#pfT').value,date:$('#pfD').value||today(),note:$('#pfN').value.trim(),pages};
   if(f){await db.doc(`projects/${pid}/forms/${fid}`).update(data);return()=>paperDlg(fid)}
   await db.collection(`projects/${pid}/forms`).add({...data,status:'new',pub:false,by:me.id||null,at:Date.now()});
   logAct(null,null,'paper',`${data.type}: ${pages.length} page${pages.length===1?'':'s'} sent to office`);

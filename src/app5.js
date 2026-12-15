@@ -18,7 +18,7 @@ function zoneDlg(zid){
  <h3>Crew on site today</h3><div id="zdCrew" class="row"></div><div class="sm mut" style="margin-top:4px">Filled in from the crew assigned to each room.</div>
  <div class="row" style="justify-content:space-between"><h3>Rooms</h3><button type="button" class="mg" id="zdAddR">Add rooms</button></div>
  <div class="rlist" id="zdRooms"></div>
- <h3>Zone update for today</h3><div class="row wr"><textarea id="zdNote" placeholder="Anything about the whole zone: access, crew, delays" style="flex:1 1 260px;width:auto;min-height:60px"></textarea><button type="button" id="zdSaveNote">Add update</button></div>
+ ${isMgr&&canW?`<h3>Zone update for today</h3><div class="row wr"><textarea id="zdNote" placeholder="Anything about the whole zone: access, crew, delays" style="flex:1 1 260px;width:auto;min-height:60px"></textarea><button type="button" id="zdSaveNote">Add update</button></div>`:''}
  <div id="zdNotes"></div>${foot('')}`,null,()=>{
   const z=zOf(zid);if(!z){dlg.close();return}const rs=zRooms(zid),p=avg(rs);
   $('#zdPct').textContent=p+'%';$('#zdSub').textContent=rs.length?rs.filter(roomDone).length+' of '+rs.length+' rooms complete'+(rs.some(r=>dryStage(r)==='drying')?` · ${rs.filter(r=>dryStage(r)==='drying').length} drying`:''):'No rooms yet';$('#zdBar').innerHTML=bar(p);const t=tally(rs);$('#zdLeft').textContent=t.n?`${t.d} of ${t.n} tasks done · ${t.left} left across all rooms`:'';
@@ -30,7 +30,7 @@ function zoneDlg(zid){
  $('#zdRooms').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b)roomDlg(b.dataset.r,true)});
  $('#zdAddR').addEventListener('click',()=>addRoomsDlg(zid));
  $('#zdEdit').addEventListener('click',()=>zoneEdit(zid));
- $('#zdSaveNote').addEventListener('click',async()=>{const n=$('#zdNote').value.trim();if(!n)return;await logAct(zOf(zid),null,'note',n);$('#zdNote').value=''});
+ $('#zdSaveNote')?.addEventListener('click',async()=>{if(!isMgr)return;const n=$('#zdNote').value.trim();if(!n)return;await logAct(zOf(zid),null,'note',n);$('#zdNote').value=''});
 }
 function zoneEdit(zid){
  const z=zOf(zid);
@@ -63,8 +63,8 @@ function roomDlg(rid,fromZone){
  const itemRow=i=>{if(i.auto){const st=dryStage(r);return`<div class="item${i.done?' dn':''}"><input type="checkbox" id="ck${esc(i.id)}" disabled ${i.done?'checked':''}><div><label for="ck${esc(i.id)}">${esc(i.text)}</label><div class="meta" style="color:var(--blu)">${i.done?'Checked when drying was set':'Checks itself off when drying is set'}</div></div><span></span></div>`}const canDel=isMgr||(i.crew&&i.by&&i.by===me.id);return`<div class="item${i.done?' dn':''}"><input type="checkbox" id="ck${esc(i.id)}" data-i="${esc(i.id)}" ${i.done?'checked':''} ${canW?'':'disabled'}><div><label for="ck${esc(i.id)}">${esc(i.text)}</label>${i.done?`<div class="meta">Done ${esc(sdate(i.dAt))} by ${who(i.dBy)}</div>`:i.crew?`<div class="meta">Added by ${who(i.by)}</div>`:''}</div>${canDel&&canW?`<button type="button" class="lnk sm" data-del="${esc(i.id)}" aria-label="Remove ${esc(i.text)}">Remove</button>`:'<span></span>'}</div>`};
  openDlg(`${fromZone?`<button type="button" class="lnk" id="rdBack">‹ ${esc(z?.name||'Zone')}</button>`:''}
  <div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(r.name)}</h2><button type="button" class="lnk mg" id="rdEdit">Rename / details</button></div><div class="sm mut">${esc(z?.name||'')}${r.sqft?' · '+num(r.sqft).toLocaleString()+' sq ft':''}</div>
- <div class="pctbox"><div class="row" style="justify-content:space-between"><span class="big" id="rdPct"></span><label class="row" style="color:var(--ink);font-size:15px"><input type="checkbox" id="rdAuto" ${canW?'':'disabled'}> Auto from checklist</label></div>
- <input type="range" id="rdSl" min="0" max="100" step="5" aria-label="Scope percent complete" ${canW?'':'disabled'}><div class="sm mut" id="rdPctNote"></div></div>
+ <div class="pctbox"><div class="row" style="justify-content:space-between"><span class="big" id="rdPct"></span><label class="row" style="color:var(--ink);font-size:15px"><input type="checkbox" id="rdAuto" ${canW&&isMgr?'':'disabled'}> Auto from checklist</label></div>
+ <input type="range" id="rdSl" min="0" max="100" step="5" aria-label="Scope percent complete" ${canW&&isMgr?'':'disabled'}><div class="sm mut" id="rdPctNote"></div></div>
  <div id="rdAsk" class="note" hidden><b>You're not assigned to this room today.</b> Add yourself?<div class="row" style="margin-top:8px"><button type="button" class="pri" id="rdAskYes">Add me and continue</button><button type="button" id="rdAskNo">Continue without adding</button></div></div>
  <div class="rgrid"><div>
  <h3>Scope</h3><div id="rdScope"></div>
