@@ -49,7 +49,8 @@ icons, manifest.json, servpro-logo.png, thumb.png
 | app4.js | Sharing, Stakeholder View and reports |
 | app5.js | Room screen and new projects |
 | app6.js | Startup and live data |
-| app7.js, app8.js | Affected area map |
+| app7.js | Affected area map |
+| app8.js | Drying: equipment, readings, Dry Report |
 
 ## Build and test
 
