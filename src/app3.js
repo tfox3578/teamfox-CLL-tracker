@@ -88,3 +88,21 @@ function paperDlg(fid,preset){
  on('#pfUnpub',()=>ref().update({pub:false}));
  const del=$('#pfDel');if(del)del.addEventListener('click',async e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';return}try{await ref().delete();dlg.close()}catch(er){err(er)}});
 }
+
+/* ---------- export (managers only: lives on the Setup tab) ---------- */
+let dlNs;const dlReady=(async()=>{try{dlNs=await claude.use('downloads')}catch{dlNs=null}return dlNs})();
+const fileSafe=t=>String(t||'Project').replace(/[^\p{L}\p{N} ._-]+/gu,' ').replace(/\s+/g,' ').trim().slice(0,80)||'Project';
+const csvCell=v=>{let t=v==null?'':String(v);if(/^[=+\-@\t\r]/.test(t))t="'"+t;return /[",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
+function exportRows(){const zl=sortBy(zones),out=[['Zone','Floor','Room','Sq ft','Scope done %','Drying stage','Drying started','Room %','Planned start','Planned finish','Floor affected %','Walls affected %','Ceiling affected %']];
+ const dl=Object.fromEntries(DRY);
+ for(const z of zl)for(const r of zRooms(z.id)){const a=(typeof roomAff==='function')?roomAff(r):null;const ds=dryStage(r);
+  out.push([z.name,z.floor||'',r.name,r.sqft||'',scopePct(r),dl[ds]||'Not started',dryStart(r)||'',rPct(r),okDate(r.gStart)?r.gStart:'',okDate(r.gEnd)?r.gEnd:'',a?a.floor:'',a?a.walls:'',a?a.ceil:''])}
+ return out}
+async function doExport(kind){const m=$('#expMsg');if(!isMgr||!P){return}await dlReady;if(!dlNs){m.textContent='Saving files is not available in this view. Open the app in a browser on a computer to export.';return}
+ const base=`Field Tracker - ${fileSafe(P.name)} - ${today()}`;let filename,data;
+ if(kind==='json'){filename=base+'.json';data=JSON.stringify({app:'Field Tracker',format:1,build:BUILD,exportedAt:new Date().toISOString(),exportedBy:me?.name||'',projectId:pid,project:P,zones,rooms,schedules:forms,signins,activity:acts,documents:docs,narratives:narrs,reports,maps},null,1)}
+ else{filename=base+' - rooms.csv';data='\ufeff'+exportRows().map(r=>r.map(csvCell).join(',')).join('\r\n')}
+ m.textContent='Preparing…';
+ try{await dlNs.save({filename,data});m.textContent='Saved '+filename}
+ catch(e){const c=e?.code;m.textContent=c==='declined'?'Export cancelled.':c==='rate_limited'?'A save is already waiting for you. Finish that one, then try again.':c==='host_unavailable'?'This app can\u2019t save files here. Open Field Tracker in a browser on a computer to export.':'Could not export: '+(e?.message||c||'unknown error')}}
+document.addEventListener('click',e=>{const t=e.target.closest?.('#expJson,#expCsv');if(t)doExport(t.id==='expJson'?'json':'csv')});
