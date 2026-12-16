@@ -2,14 +2,14 @@
 /* ---------- data ---------- */
 function stopSubs(){subs.forEach(u=>{try{u()}catch{}});subs=[]}
 function openProject(id){
- stopSubs();maps=[];mapLocal=null;mapZ='';mapUndo=[];mapShape='';mapMode='paint';pid=id;P=projects.find(p=>p.id===id)||null;equipEv=[];points=[];reads=[];dryJobDate='';zones=[];rooms=[];acts=[];forms=[];signins=[];docs=[];narrs=[];reports=[];repWeek='';repDirty=false;actMore=0;setupDirty=uDirty=narrDirty=shDirty=false;renderSel();
+ stopSubs();maps=[];mapLocal=null;mapZ='';mapUndo=[];mapShape='';mapMode='paint';pid=id;P=projects.find(p=>p.id===id)||null;equipEv=[];points=[];reads=[];photoDocs=[];mapVers=[];dryJobDate='';zones=[];rooms=[];acts=[];forms=[];signins=[];docs=[];narrs=[];reports=[];repWeek='';repDirty=false;actMore=0;setupDirty=uDirty=narrDirty=shDirty=false;renderSel();
  if(!P){renderHome();return}
  if(!canW)tab='stake';show(tab);renderAll();
  const fail=w=>e=>setStatus(w+' unavailable ('+(e?.code||e)+')');
  offClear('projects');const sub=(c,set,w)=>subs.push(db.collection(`projects/${id}/${c}`).onSnapshot(s=>{offSub(`projects/${id}/${c}`,s.docs.map(d=>({id:d.id,...d.data()})),set);renderAll()},fail(w)));
  sub('zones',v=>zones=v,'Zones');sub('rooms',v=>rooms=v,'Rooms');
  sub('forms',v=>forms=v.sort((x,y)=>num(y.at)-num(x.at)),'Schedules');sub('signins',v=>signins=v,'Sign-ins');
- sub('activity',v=>acts=v.sort((x,y)=>num(y.at)-num(x.at)),'Activity');sub('equip',v=>equipEv=v,'Equipment');sub('points',v=>points=v,'Reading points');sub('reads',v=>reads=v,'Readings');sub('docs',v=>docs=v,'Documents');sub('narr',v=>narrs=v,'Narrative');sub('reports',v=>reports=v,'Reports');sub('maps',v=>{maps=v;if(mapLocal&&!mapDrag&&!mapSaveT)mapLocal=null},'Map');
+ sub('activity',v=>acts=v.sort((x,y)=>num(y.at)-num(x.at)),'Activity');sub('equip',v=>equipEv=v,'Equipment');sub('points',v=>points=v,'Reading points');sub('reads',v=>reads=v,'Readings');sub('docs',v=>docs=v,'Documents');sub('narr',v=>narrs=v,'Narrative');sub('reports',v=>reports=v,'Reports');sub('photos',v=>photoDocs=v,'Photos');sub('mapver',v=>mapVers=v,'Sketch versions');sub('maps',v=>{maps=v;if(mapLocal&&!mapDrag&&!mapSaveT)mapLocal=null},'Map');
 }
 function route(){const h=location.hash.slice(1);if(h.startsWith('p-')){const id=h.slice(2);if(id!==pid||!subs.length)openProject(id);else{show(tab);renderAll()}}else{stopSubs();pid='';P=null;renderSel();renderHome()}}
 
@@ -39,7 +39,7 @@ $('#uCopy').addEventListener('click',async()=>{const el=$('#uMail');const html=e
 $('#setupForm').addEventListener('input',e=>{if(e.target.id!=='sMapOn')setupDirty=true});
 $('#setupForm').addEventListener('submit',async e=>{if(!isMgr){e.preventDefault();return}e.preventDefault();const v=s=>$(s).value.trim();
  const upd={name:v('#sName'),customer:v('#sCust'),job:v('#sJob'),address:v('#sAddr'),contactName:v('#sCName'),contactEmail:v('#sCEmail'),cc:v('#sCc'),start:v('#sStart'),closed:!!$('#sClosed').value,
-  pcName:v('#sPcN'),pcPhone:v('#sPcP'),pcEmail:v('#sPcE'),pmName:v('#sPmN'),pmPhone:v('#sPmP'),pmEmail:v('#sPmE'),stakeLink:v('#sLink')};
+  pcName:v('#sPcN'),pcPhone:v('#sPcP'),pcEmail:v('#sPcE'),pmName:v('#sPmN'),pmPhone:v('#sPmP'),pmEmail:v('#sPmE'),stakeLink:v('#sLink'),docuSketch:/^https:\/\/\S+$/i.test(String(v('#sDocuS')||'').trim())?String(v('#sDocuS')).trim():''};
  const est=Math.round(num(v('#sEst')));if(est>0)upd.estDays=est;
  {const wk=+$('#sWk')?.value;if([5,6,7].includes(wk))upd.workWeek=wk}{const mb=$('#sMailBy');if(mb)upd.mailBy=/^\d\d:\d\d$/.test(mb.value)?mb.value:''}if(String(v('#sStale')).trim()!==''){const sd=Math.round(num(v('#sStale')));if(sd>=0)upd.staleDays=sd}if(String(v('#sDryN')).trim()!==''){const dn=Math.round(num(v('#sDryN')));if(dn>=0)upd.dryDays=dn}
  if(isMgr)upd.scopeTpl=$('#sTpl').value.split('\n').map(s=>s.trim()).filter(Boolean).map(t=>({id:nid(),text:t}));

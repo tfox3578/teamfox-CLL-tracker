@@ -20,11 +20,11 @@ function zoneDlg(zid){
  <div class="row" style="justify-content:space-between"><h3>Rooms</h3><button type="button" class="mg" id="zdAddR">Add rooms</button></div>
  <div class="rlist" id="zdRooms"></div>
  ${isMgr&&canW?`<h3>Zone update for today</h3><div class="row wr"><textarea id="zdNote" placeholder="Anything about the whole zone: access, crew, delays" style="flex:1 1 260px;width:auto;min-height:60px"></textarea><button type="button" id="zdSaveNote">Add update</button></div>`:''}
- <div id="zdNotes"></div>${foot('')}`,null,()=>{
+ <div id="zdNotes"></div><div id="zdPh"></div>${foot('')}`,null,()=>{
   const z=zOf(zid);if(!z){dlg.close();return}const rs=zRooms(zid),p=avg(rs);
   $('#zdPct').textContent=p+'%';$('#zdSub').textContent=rs.length?rs.filter(roomDone).length+' of '+rs.length+' rooms complete'+(rs.some(r=>dryStage(r)==='drying')?` · ${rs.filter(r=>dryStage(r)==='drying').length} drying`:''):'No rooms yet';$('#zdBar').innerHTML=bar(p);const t=tally(rs);$('#zdLeft').textContent=t.n?`${t.d} of ${t.n} tasks done · ${t.left} left across all rooms`:'';
   $('#zdRooms').innerHTML=rs.map(r=>{const rp=rPct(r);return`<button type="button" data-r="${esc(r.id)}"><span>${esc(r.name)} ${stChip(r)}${r.issue?' <span class="bad sm">issue</span>':''}</span>${bar(rp)}<span class="sm">${rp}%</span></button>`}).join('')||'<p class="sm mut">No rooms yet. A manager can add them.</p>';
-  $('#zdNotes').innerHTML=recent(a=>a.zoneId===zid&&!a.roomId&&a.kind==='note');names($('#zdNotes'));
+  $('#zdNotes').innerHTML=recent(a=>a.zoneId===zid&&!a.roomId&&a.kind==='note');names($('#zdNotes'));$('#zdPh').innerHTML=zonePhotosHTML(z);
   if(typeof dryZoneRender==='function')dryZoneRender(zid);
   const cr=crewOf(today(),zid);$('#zdCrew').innerHTML=cr.map(c=>`<span class="chip" style="font-size:14px;padding:4px 10px">${c.uid?who(c.uid):esc(c.name)}${c.rooms.length?` <span class="mut">· ${esc(c.rooms.join(', '))}</span>`:''}</span>`).join('')||'<span class="sm mut">No crew assigned to rooms in this zone today.</span>';names($('#zdCrew'));
  });
@@ -64,7 +64,7 @@ function addRoomsDlg(zid){
 /* room */
 function roomDlg(rid,fromZone){
  const r=rOf(rid);if(!r)return;curRoomId=rid;const z=zOf(r.zoneId);
- const itemRow=i=>{if(i.auto){const st=dryStage(r);return`<div class="item${i.done?' dn':''}"><input type="checkbox" id="ck${esc(i.id)}" disabled ${i.done?'checked':''}><div><label for="ck${esc(i.id)}">${esc(i.text)}</label><div class="meta" style="color:var(--blu)">${i.done?'Checked when drying was set':'Checks itself off when drying is set'}</div></div><span></span></div>`}const canDel=isMgr||(i.crew&&i.by&&i.by===me.id);return`<div class="item${i.done?' dn':''}"><input type="checkbox" id="ck${esc(i.id)}" data-i="${esc(i.id)}" ${i.done?'checked':''} ${canW?'':'disabled'}><div><label for="ck${esc(i.id)}">${esc(i.text)}</label>${i.done?`<div class="meta">Done ${esc(sdate(i.dAt))} by ${who(i.dBy)}</div>`:i.crew?`<div class="meta">Added by ${who(i.by)}</div>`:''}</div>${canDel&&canW?`<button type="button" class="lnk sm" data-del="${esc(i.id)}" aria-label="Remove ${esc(i.text)}">Remove</button>`:'<span></span>'}</div>`};
+ const itemRow=i=>{if(i.auto){const st=dryStage(r);return`<div class="item${i.done?' dn':''}"><input type="checkbox" id="ck${esc(i.id)}" disabled ${i.done?'checked':''}><div><label for="ck${esc(i.id)}">${esc(i.text)}</label><div class="meta" style="color:var(--blu)">${i.done?'Checked when drying was set':'Checks itself off when drying is set'}</div></div><span>${camBtn({kind:'scope',rid:r.id,iid:i.id},i.text)}</span></div>`}const canDel=isMgr||(i.crew&&i.by&&i.by===me.id);return`<div class="item${i.done?' dn':''}"><input type="checkbox" id="ck${esc(i.id)}" data-i="${esc(i.id)}" ${i.done?'checked':''} ${canW?'':'disabled'}><div><label for="ck${esc(i.id)}">${esc(i.text)}</label>${i.done?`<div class="meta">Done ${esc(sdate(i.dAt))} by ${who(i.dBy)}</div>`:i.crew?`<div class="meta">Added by ${who(i.by)}</div>`:''}</div><span class="row" style="gap:6px;flex-wrap:nowrap;align-items:center">${camBtn({kind:'scope',rid:r.id,iid:i.id},i.text)}${canDel&&canW?`<button type="button" class="lnk sm" data-del="${esc(i.id)}" aria-label="Remove ${esc(i.text)}">Remove</button>`:''}</span></div>`};
  openDlg(`${fromZone?`<button type="button" class="lnk" id="rdBack">‹ ${esc(z?.name||'Zone')}</button>`:''}
  <div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(r.name)}</h2><button type="button" class="lnk mg" id="rdEdit">Rename / details</button></div><div class="sm mut">${esc(z?.name||'')}${r.sqft?' · '+num(r.sqft).toLocaleString()+' sq ft':''}</div>
  <div class="pctbox"><div class="row" style="justify-content:space-between"><span class="big" id="rdPct"></span><label class="row" style="color:var(--ink);font-size:15px"><input type="checkbox" id="rdAuto" ${canW&&isMgr?'':'disabled'}> Auto from checklist</label></div>
@@ -86,8 +86,8 @@ function roomDlg(rid,fromZone){
  <div id="rdCrewSug" class="row wr" style="margin-top:6px"></div>
  <h3>Room update for today</h3><div class="row wr"><textarea id="rdNote" placeholder="What was done, what was found" style="flex:1 1 260px;width:auto;min-height:60px"></textarea><button type="button" id="rdSaveNote">Add update</button></div>
  <div id="rdNotes"></div>
- <h3>Open issue</h3><div class="row"><input id="rdIssue" style="flex:1 1 260px;width:auto" placeholder="None" ${canW?'':'disabled'}><button type="button" class="wr" id="rdSaveIss">Save issue</button></div>
- <h3>Photos</h3><div class="thumbs" id="rdThumbs"></div><input type="file" id="rdPh" accept="image/*" multiple class="wr" style="margin-top:8px">
+ <h3>Open issue</h3><div class="row"><input id="rdIssue" style="flex:1 1 260px;width:auto" placeholder="None" ${canW?'':'disabled'}><button type="button" class="wr" id="rdSaveIss">Save issue</button><span id="rdIssCam"></span></div>
+ <div class="row" style="justify-content:space-between;align-items:center"><h3>Photos</h3><span id="rdCam"></span></div><p class="xs mut" style="margin:0 0 6px">Optional. Use the camera buttons on scope items, the open issue and reading points too. Take a photo or pick from the camera roll.</p><div id="rdThumbs" data-phroom="${esc(rid)}"></div>
  </div></div>
  <div id="rdDryX"></div>
  ${foot('')}`,null,()=>{
@@ -99,7 +99,7 @@ function roomDlg(rid,fromZone){
   $('#rdScope').innerHTML=sc.map(itemRow).join('')||'<p class="sm mut">No scope set for this room yet.</p>';
   $('#rdCrew').innerHTML=cr.map(itemRow).join('')||'<p class="sm mut">Nothing added by the crew.</p>';
   if(document.activeElement!==$('#rdIssue'))$('#rdIssue').value=r.issue||'';
-  $('#rdThumbs').innerHTML=(r.photos||[]).map(x=>`<img alt="Room photo" src="/_blob/${encodeURIComponent(x)}">`).join('');
+  {const th=$('#rdThumbs');if(th&&!th.contains(document.activeElement))th.innerHTML=roomPhotosHTML(r)}$('#rdCam').innerHTML=camBtn({kind:'room',rid:r.id},r.name);$('#rdIssCam').innerHTML=camBtn({kind:'issue',rid:r.id},'open issue');
   $('#rdNotes').innerHTML=recent(a=>a.roomId===rid&&(a.kind==='note'||a.kind==='issue'));
   $('#rdStat').innerHTML=stChip(r);
   const ds=dryStage(r),di=DRY.findIndex(x=>x[0]===ds);{const skip=ds==='alldry'&&!r.dryStart&&r.dry!==undefined;dF.querySelector('#rdDryS').style.setProperty('--f',di>0&&!skip?di/(DRY.length-1):0)}
@@ -153,8 +153,6 @@ function roomDlg(rid,fromZone){
  $('#rdCrew2').addEventListener('click',async e=>{const b=e.target.closest('[data-rm]');if(!b)return;try{await db.doc(`projects/${pid}/signins/${today()}_${rid}`).update({crew:{[b.dataset.rm]:{del:true}}})}catch(er){err(er)}});
  $('#rdSaveNote').addEventListener('click',()=>guard(async()=>{const n=$('#rdNote').value.trim();if(!n)return;const rr=rOf(rid);await logAct(zOf(rr.zoneId),rr,'note',n);$('#rdNote').value=''}));
  $('#rdSaveIss').addEventListener('click',()=>guard(async()=>{const v=$('#rdIssue').value.trim(),rr=rOf(rid);try{await ref().update({issue:v});logAct(zOf(rr.zoneId),rr,'issue',v?'Issue: '+v:'Issue cleared');$('#rdIssue').blur()}catch(er){err(er)}}));
- const inp=$('#rdPh');if(!assets)inp.hidden=true;else inp.addEventListener('change',()=>guard(async()=>{const ids=[];for(const f of inp.files){msg('Uploading '+f.name+'…');try{ids.push((await assets.upload(f)).id)}catch(er){msg(er?.message||'Upload failed')}}inp.value='';if(!ids.length)return;
-  const rr=rOf(rid);try{await ref().update({photos:[...(rr.photos||[]),...ids]});logAct(zOf(rr.zoneId),rr,'photo',ids.length+' photo(s) added',{photos:ids});msg('')}catch(er){err(er)}}));
 }
 function roomEdit(rid){
  const r=rOf(rid);

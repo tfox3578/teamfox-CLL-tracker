@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent
 # app7 (map) loads before app6 (subscriptions and startup) on purpose
-ORDER = ["head.html", "app1.js", "app2.js", "app3.js", "app4.js", "app5.js", "app7.js", "app8.js", "app6.js"]
+ORDER = ["head.html", "app1.js", "app2.js", "app3.js", "app4.js", "app5.js", "app7.js", "app8.js", "app9.js", "app6.js"]
 
 html = "".join((ROOT / "src" / f).read_text() for f in ORDER)
 (ROOT / "new.html").write_text(html)

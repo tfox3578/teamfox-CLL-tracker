@@ -10,6 +10,6 @@ const db={collection:c=>({get:async()=>snap(c),onSnapshot:(cb)=>{const f=()=>cb(
 window.__W=[];
 const role=window.__ROLE||'mgr';
 const user={me:async()=>({id:'u_t'}),can:async()=>role!=='view',canEdit:async()=>role==='mgr',profiles:async ids=>Object.fromEntries(ids.map(i=>[i,{name:'Riley'}]))};
-const assets={upload:async f=>({id:'blob1',sizeBytes:10,contentType:'application/pdf'})};
+const assets={upload:async f=>{window.__UP=window.__UP||[];window.__UP.push(f&&f.name);return{id:'blob'+window.__UP.length,sizeBytes:10,contentType:'application/pdf'}}};
 window.claude={use:async n=>n==='db'?db:n==='user'?user:n==='assets'?assets:null};
 })();
