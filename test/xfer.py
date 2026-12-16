@@ -38,7 +38,20 @@ async def main():
     print('new floor bits',bits(m.get('floor')),'ceil',bits(m.get('ceil')),'| wall marks',sum(len(s.get('wl') or {}) for s in rr),'old',sum(len(s.get('wl') or {}) for s in R))
     print('point',await E(f"[__DATA['projects/{PID}/points'].p1.x,__DATA['projects/{PID}/points'].p1.y]"),'moved',await E(f"!!__DATA['projects/{PID}/mapver'].v1.moved"))
     await E("[...document.querySelectorAll('dialog[open] button')].find(b=>/OK|Close|Got it/.test(b.textContent))?.click()");await pg.keyboard.press('Escape');await W()
-    # equipment suggestion
+    # equipment suggestion: off until marked to scale
+    async def sug():
+      await E("document.querySelector('[data-t=board]').click()");await W()
+      nm=rooms[rid]['name']
+      await E(f"[...document.querySelectorAll('#bTable button.lnk')].find(a=>a.textContent.trim()==={json.dumps(nm)}).click()");await W(600)
+      t=await E("document.querySelector('#rdDryX .panel.dk')?.innerText.split('\\n').filter(Boolean).slice(0,4).join(' | ')");await pg.keyboard.press('Escape');await W();return t
+    print('before scale:',await sug())
+    await E("document.querySelector('[data-t=map]').click()");await W(500)
+    if not await E("!!document.querySelector('#mapToScale')"):
+      await pg.click('#mapMode');await W(300)
+    await pg.check('#mapToScale');await W(600)
+    print('ftcell field',await E("!!document.querySelector('#mapFtCell')"))
+    await pg.keyboard.press('Escape')
+    print('after scale:',await sug())
     await E("document.querySelector('[data-t=board]').click()");await W()
     nm=rooms[rid]['name']
     await E(f"[...document.querySelectorAll('#bTable button.lnk')].find(a=>a.textContent.trim()==={json.dumps(nm)}).click()");await W(600)
