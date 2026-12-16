@@ -17,6 +17,7 @@ function renderSetup(){
  <label>Flag rooms with no update after (days, 0 = off; rooms that are drying are skipped)<input id="sStale" type="number" min="0" value="${esc(staleN())}"></label>
  <label>Flag drying longer than (days, 0 = off)<input id="sDryN" type="number" min="0" value="${esc(dryN())}"></label>
  <label>Remind if the daily email isn’t sent by (leave blank to turn off)<input id="sMailBy" type="time" value="${esc(P?.mailBy===''?'':(P?.mailBy||'16:00'))}"></label>
+ <label>Ceiling height in feet (for dehu suggestions)<input id="sCeilH" type="number" min="6" max="60" step="0.5" value="${esc(P?.ceilH||8)}"></label>
  <label>Work week (the weekly recap goes in the daily email on the last day)<select id="sWk">${[[5,'Monday to Friday'],[6,'Monday to Saturday'],[7,'Every day']].map(([n,t])=>`<option value="${n}"${(+P?.workWeek||5)===n?' selected':''}>${t}</option>`).join('')}</select></label>
  <label class="ck" style="grid-column:1/-1"><input type="checkbox" id="sMapOn" ${p.mapOn?'checked':''}> Use the affected area map on this project (optional). Adds a Map tab for sketching rooms and marking affected floors, walls and ceilings. Saves as soon as you tap it. <b id="sMapMsg" class="sm" style="color:var(--grn2)"></b></label>
  <label>Status<select id="sClosed"><option value="">Active</option><option value="1"${p.closed?' selected':''}>Closed</option></select></label>
@@ -70,7 +71,7 @@ function paperDlg(fid,preset){
  ${ro?'':foot(f?'Save changes':'Send to office')}`,ro?null:async()=>{
   if(busy)throw new Error('Wait for the photos to finish uploading.');
   if(!pages.length)throw new Error('Add at least one page.');
-  const data={type:crewA?REQF[0]:$('#pfT').value,date:$('#pfD').value||today(),note:$('#pfN').value.trim(),pages};
+  const data={type:crewA?REQF[0]:$('#pfT').value,date:$('#pfD').value||today(),note:$('#pfN').value.trim(),pages};data.name=schedName(data.type,data.date);data.pageNames=pages.map((_,i)=>data.name+'_p'+(i+1));
   if(f){await db.doc(`projects/${pid}/forms/${fid}`).update(data);return()=>paperDlg(fid)}
   await db.collection(`projects/${pid}/forms`).add({...data,status:'new',pub:false,by:me.id||null,at:Date.now()});
   logAct(null,null,'paper',`${data.type}: ${pages.length} page${pages.length===1?'':'s'} sent to office`);
@@ -79,7 +80,7 @@ function paperDlg(fid,preset){
  draw();
  $('#pfPages').addEventListener('click',e=>{const m=e.target.closest('[data-mv]'),r=e.target.closest('[data-rmp]');if(m){const i=+m.dataset.mv;if(i>0){[pages[i-1],pages[i]]=[pages[i],pages[i-1]];draw()}}if(r){pages.splice(+r.dataset.rmp,1);draw()}});
  const up=async inp=>{const fs=[...inp.files];inp.value='';if(!assets){$('#pfMsg').textContent='Photo upload is not available here.';return}
-  for(const file of fs){busy++;$('#pfMsg').textContent=`Uploading page ${pages.length+1}…`;try{pages.push((await assets.upload(file)).id);draw()}catch(er){$('#pfMsg').textContent='Upload failed: '+(er?.message||er)}finally{busy--}}
+  for(const file of fs){busy++;$('#pfMsg').textContent=`Uploading page ${pages.length+1}…`;try{pages.push((await assets.upload(schedFile(file,crewA?REQF[0]:$('#pfT').value,$('#pfD').value,pages.length+1))).id);draw()}catch(er){$('#pfMsg').textContent='Upload failed: '+(er?.message||er)}finally{busy--}}
   if(!busy)$('#pfMsg').textContent=`${pages.length} page${pages.length===1?'':'s'} ready. Take another photo for the next page, or ${f?'save':'send to office'}.`};
  $('#pfCam').addEventListener('change',e=>up(e.target));$('#pfLib').addEventListener('change',e=>up(e.target));
  if(!f||!office)return;

@@ -38,3 +38,51 @@ function roomPhotosHTML(r){const list=photoDocs.filter(p=>p.roomId===r.id).sort(
  return phGrid(list,r.photos)+(isMgr&&canW&&sc.length?`<details style="margin-top:8px"><summary class="sm">Photo names for scope items</summary><p class="xs mut" style="margin:4px 0">Photos from a scope item are named room_short name_date_number. Change a short name if the automatic one reads wrong.</p>${sc.map(i=>`<label class="row" style="gap:8px;margin:4px 0"><span class="sm" style="flex:1 1 50%">${esc(i.text)}</span><input data-phshort="${esc(i.id)}" value="${esc(i.short||shortItem(i.text))}" style="flex:1 1 40%;width:auto"></label>`).join('')}</details>`:'')}
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset?.phshort||!isMgr)return;const rid=t.closest('[data-phroom]')?.dataset.phroom;if(!rid)return;const v=phSafe(t.value);db.doc(`projects/${pid}/rooms/${rid}`).update({items:{[t.dataset.phshort]:{short:v||null}}}).catch(()=>{})});
 function zonePhotosHTML(z){return`<div class="row" style="justify-content:space-between;align-items:center"><h3>Zone photos</h3>${camBtn({kind:'zone',zid:z.id},z.name)}</div>${phGrid(photoDocs.filter(p=>p.kind==='zone'&&p.zoneId===z.id).sort((a,b)=>num(b.at)-num(a.at)))}`}
+
+/* ---------- schedule file names: Schedule A_2026-12-16_p1 ---------- */
+function schedName(type,date){const t=String(type||'');const m=t.match(/^\s*(?:Schedule\s+)?([A-Z](?:-\d+)?)\b/);return(m?'Schedule '+m[1]:phSafe(t)||'Schedule')+'_'+(okDate(date)?date:today())}
+function schedFile(file,type,date,n){const ext=(String(file.name).match(/\.[a-z0-9]{2,5}$/i)||['.jpg'])[0].toLowerCase();try{return new File([file],`${schedName(type,date)}_p${n}${ext}`,{type:file.type||'image/jpeg'})}catch{return file}}
+
+/* ---------- carry markings from an earlier sketch onto the new one, room by room ---------- */
+function shBox(shs){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const s of shs)for(const[x,y]of s.pts){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}return{x0,y0,w:Math.max(.001,x1-x0),h:Math.max(.001,y1-y0)}}
+function edgeInfo(s,i,B){const a=s.pts[i],b=s.pts[(i+1)%s.pts.length];const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
+ let nx=dy/L,ny=-dx/L;if(pip(s.pts,mx+nx*.3,my+ny*.3)){nx=-nx;ny=-ny}
+ const horiz=Math.abs(ny)>=Math.abs(nx);const side=horiz?(ny<0?'top':'bottom'):(nx<0?'left':'right');
+ const c0=horiz?(a[0]-B.x0)/B.w:(a[1]-B.y0)/B.h,c1=horiz?(b[0]-B.x0)/B.w:(b[1]-B.y0)/B.h;return{side,c0,c1}}
+function sketchVersionFor(zid){return mapVers.filter(v=>v.zoneId===zid&&v.map&&!v.moved).sort((a,b)=>num(b.savedAt)-num(a.savedAt))[0]||null}
+function roomShapes(w,r){let s=shapesFor(w,r.id);if(!s.length)s=w.rooms.filter(x=>x.label&&x.label.trim().toLowerCase()===String(r.name).trim().toLowerCase());return s}
+async function moveMarkings(v){const w=curMap();if(!w||!v)return{done:[],miss:[]};const w0=mapWork({...v.map,id:v.zoneId});const done=[],miss=[];const ptsUp=[];
+ for(const r of zRooms(v.zoneId)){const o=roomShapes(w0,r),n=roomShapes(w,r);if(!o.length)continue;if(!n.length){miss.push(r.name);continue}
+  const B0=shBox(o),B1=shBox(n);
+  for(const L of['floor','ceil'])for(let y=Math.floor(B1.y0);y<Math.ceil(B1.y0+B1.h);y++)for(let x=Math.floor(B1.x0);x<Math.ceil(B1.x0+B1.w);x++){if(x<0||y<0||x>=w.gw||y>=w.gh||!n.some(s=>inShape(s,x,y)))continue;
+   const ox=Math.floor(B0.x0+((x+.5-B1.x0)/B1.w)*B0.w),oy=Math.floor(B0.y0+((y+.5-B1.y0)/B1.h)*B0.h);if(ox<0||oy<0||ox>=w0.gw||oy>=w0.gh)continue;if(bget(w0[L],oy*w0.gw+ox)&&o.some(s=>inShape(s,ox,oy)))bset(w[L],y*w.gw+x,1)}
+  const marks=[];for(const s of o)for(const[k,segs]of Object.entries(s.wl||{})){const e=edgeInfo(s,+k,B0);for(const g of segs){const u=e.c0+(e.c1-e.c0)*g.a,v2=e.c0+(e.c1-e.c0)*g.b;marks.push({side:e.side,lo:Math.min(u,v2),hi:Math.max(u,v2),h:g.h})}}
+  for(const s of n)for(let i=0;i<s.pts.length;i++){const e=edgeInfo(s,i,B1);const lo=Math.min(e.c0,e.c1),hi=Math.max(e.c0,e.c1);if(hi-lo<1e-6)continue;const segs=[];
+   for(const m of marks){if(m.side!==e.side)continue;const a=Math.max(lo,m.lo),b=Math.min(hi,m.hi);if(b-a<.02)continue;let fa=(a-e.c0)/(e.c1-e.c0),fb=(b-e.c0)/(e.c1-e.c0);if(fa>fb)[fa,fb]=[fb,fa];segs.push({a:Math.max(0,fa),b:Math.min(1,fb),h:m.h})}
+   if(segs.length){s.wl[i]=[...(s.wl[i]||[]),...segs];dirty(s)}}
+  for(const[pid2,pos]of Object.entries(v.pts||{})){const p=points.find(q=>q.id===pid2);if(!p||p.roomId!==r.id||p.x!=null)continue;const nx=B1.x0+((pos[0]-B0.x0)/B0.w)*B1.w,ny=B1.y0+((pos[1]-B0.y0)/B0.h)*B1.h;ptsUp.push([pid2,Math.round(nx*2)/2,Math.round(ny*2)/2])}
+  done.push(r.name)}
+ mapSave(true);for(const[id,x,y]of ptsUp)await db.doc(`projects/${pid}/points/${id}`).update({x,y});
+ await db.doc(`projects/${pid}/mapver/${v.id}`).update({moved:Date.now()});
+ logAct(zOf(v.zoneId),null,'map',`Wet areas, wall marks and reading points carried over to the new sketch for ${done.length} room${done.length===1?'':'s'}`);
+ return{done,miss,pts:ptsUp.length}}
+
+/* ---------- equipment recommendations from room square footage (S500-style estimate) ---------- */
+const DEHU_F={lgr:{1:100,2:50,3:40,4:50},conv:{1:100,2:40,3:30,4:30}};
+function roomClass(r,a){if(r.wclass)return num(r.wclass);if(!a)return 2;const sf=num(r.sqft),H=num(P?.ceilH)||8,wallA=4*Math.sqrt(sf)*H;const wet=sf*num(a.floor)/100+sf*num(a.ceil)/100+wallA*num(a.walls)/100;const tot=sf*2+wallA;const f=tot?wet/tot:0;return num(a.ceil)>0||f>.4?3:f>=.05?2:1}
+function eqRec(r){const sf=num(r.sqft);if(!eqOn()||!(sf>0))return null;const a=typeof roomAff==='function'?roomAff(r):null;if(!a||!(num(a.floor)+num(a.walls)+num(a.ceil)>0))return null;
+ const H=num(P?.ceilH)||8,cls=roomClass(r,a),wf=sf*num(a.floor)/100,wallA=4*Math.sqrt(sf)*H,up=sf*num(a.ceil)/100+wallA*num(a.walls)/100*Math.max(0,(H-2)/H);
+ const amLo=1+Math.ceil(wf/70)+(up>0?Math.ceil(up/150):0),amHi=1+Math.ceil(wf/50)+(up>0?Math.ceil(up/100):0);
+ const cu=Math.round(sf*H),ppd=Math.ceil(cu/DEHU_F.lgr[cls]);
+ const dts=eqTypes().filter(t=>eqKind(t)==='dehu');const rated=dts.filter(t=>num(t.ppd)>0);const best=rated.sort((x,y)=>num(y.ppd)-num(x.ppd))[0];
+ const key=rKey(r.id),am=eqTypes().filter(t=>/air mover/i.test(t.name)).reduce((s,t)=>s+running(key,t.id),0);
+ const have=dts.reduce((s,t)=>s+running(key,t.id)*num(t.ppd),0),dn=dts.reduce((s,t)=>s+running(key,t.id),0);
+ return{cls,H,sf,cu,ppd,amLo,amHi,am,dn,have,unit:best?{name:best.name,n:Math.ceil(ppd/num(best.ppd)),ppd:num(best.ppd)}:null,rated:rated.length>0}}
+function eqRecHTML(r){const x=eqRec(r);if(!x)return num(r.sqft)>0||!eqOn()?'':`<p class="xs mut" style="margin:0 0 8px">Add the room's square feet (from Xactimate) in Rename / details to get an equipment suggestion.</p>`;
+ const amOk=x.am>=x.amLo,dOk=x.rated?x.have>=x.ppd:null;
+ return`<div class="note" style="margin:0 0 10px"><b>Suggested for this room</b> <span class="xs mut">(S500-style estimate)</span><br>
+ Air movers: <b>${x.amLo===x.amHi?x.amLo:x.amLo+'–'+x.amHi}</b> · placed ${x.am} ${amOk?'<span class="chip okd">OK</span>':'<span class="chip wet">Low</span>'}<br>
+ Dehumidification: <b>${x.ppd} pints/day</b>${x.unit?` (about ${x.unit.n} ${esc(x.unit.name)}${x.unit.n===1?'':'s'} at ${x.unit.ppd} each)`:''} · placed ${x.dn}${x.rated?` (${x.have} pints/day) ${dOk?'<span class="chip okd">OK</span>':'<span class="chip wet">Low</span>'}`:''}<br>
+ <span class="xs mut">${x.sf.toLocaleString()} sq ft × ${x.H} ft = ${x.cu.toLocaleString()} cu ft, Class ${x.cls}${r.wclass?' (set by hand)':''}. Air movers: 1 per room, 1 per 50 to 70 sq ft of wet floor, 1 per 100 to 150 sq ft of wet wall above 2 ft and ceiling. Dehu: cu ft ÷ ${DEHU_F.lgr[x.cls]} (LGR, Class ${x.cls}).${x.rated?'':' Add each dehu’s pints/day rating in Setup to compare.'}</span>
+ ${isMgr&&canW?`<label class="xs" style="display:flex;gap:6px;align-items:center;margin-top:6px">Water class<select data-wclass="${esc(r.id)}" style="width:auto;min-height:32px"><option value="">Auto (${roomClass({...r,wclass:null},typeof roomAff==='function'?roomAff(r):null)})</option>${[1,2,3,4].map(c=>`<option value="${c}"${num(r.wclass)===c?' selected':''}>Class ${c}</option>`).join('')}</select></label>`:''}</div>`}
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset?.wclass&&isMgr)db.doc(`projects/${pid}/rooms/${t.dataset.wclass}`).update({wclass:t.value?num(t.value):null}).catch(()=>{});});
