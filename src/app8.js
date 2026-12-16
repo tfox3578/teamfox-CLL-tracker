@@ -27,6 +27,21 @@ const allKeys=()=>[...rooms.map(r=>rKey(r.id)),...zones.map(z=>zKey(z.id))];
 const runSummary=(key,types,d)=>types.map(t=>[t,running(key,t.id,d)]).filter(x=>x[1]).map(([t,n])=>n+' '+eqShort(t)).join(', ');
 const dehus=(key,kind,d)=>{const out=[];for(const t of eqTypes())if(eqKind(t)===kind){const n=running(key,t.id,d);for(let i=1;i<=n;i++)out.push({k:t.id+'#'+i,label:eqShort(t).toUpperCase()==='DESICCANT'?'Desiccant #'+i:t.name.replace(/ dehu$/i,'')+' #'+i})}return out};
 
+/* equipment counts for emails and the weekly report */
+const eqName=(t,n)=>n+' '+(/^[A-Z]{2,}/.test(t.name)?t.name:t.name.toLowerCase())+(n===1?'':'s');
+function eqCount(keys,d){const m=new Map();for(const t of eqTypes()){let n=0;for(const k of keys)n+=running(k,t.id,d);if(n)m.set(t,n)}return m}
+const eqStr=m=>[...m].map(([t,n])=>eqName(t,n)).join(', ');
+const eqTot=m=>[...m.values()].reduce((s,n)=>s+n,0);
+const eqLine=m=>eqTot(m)?`${eqTot(m)} machine${eqTot(m)===1?'':'s'}: ${eqStr(m)}`:'None';
+const zoneKeys=zid=>[zKey(zid),...zRooms(zid).map(r=>rKey(r.id))];
+function eqWeek(keys,f,t){const set=new Map(),pull=new Map();let days=0;
+ for(const e of equipEv){if(!keys.includes(e.key)||!okDate(e.date)||e.date<f||e.date>t)continue;const ty=eqTypes().find(x=>x.id===e.type);if(!ty)continue;const m=num(e.delta)>0?set:pull;m.set(ty,(m.get(ty)||0)+Math.abs(num(e.delta)))}
+ for(const k of keys)for(const ty of eqTypes())for(const l of eqLots(k,ty.id,t)){const a=l.start>f?l.start:f,b=l.end&&l.end<t?l.end:t;if(b>=a)days+=l.qty*(dDiff(a,b)+1)}
+ return{set,pull,days,end:eqCount(keys,t)}}
+function eqWeekHTML(f,t){if(!eqOn())return'';const rows=sortBy(zones).map(z=>[z.floor?z.floor+' \u00b7 '+z.name:z.name,eqWeek(zoneKeys(z.id),f,t)]).filter(([,w])=>w.days||w.set.size||w.pull.size);if(!rows.length)return'';
+ const job=eqWeek(allKeys(),f,t),e=esc,c=m=>m.size?e(eqStr(m)):'<span style="color:#7a8580">None</span>';
+ return`<div style="${EM.h2}">Equipment this week</div><table style="${EM.tbl}"><tr><th style="${EM.th};width:20%">Zone</th><th style="${EM.th}">Set</th><th style="${EM.th}">Pulled</th><th style="${EM.th}">On site at end of recap</th><th style="${EM.th};width:12%">Equipment-days</th></tr>${rows.map(([n,w])=>`<tr><td style="${EM.td}"><b>${e(n)}</b></td><td style="${EM.td}">${c(w.set)}</td><td style="${EM.td}">${c(w.pull)}</td><td style="${EM.td}">${c(w.end)}</td><td style="${EM.td}">${w.days}</td></tr>`).join('')}<tr><td style="${EM.td}"><b>Whole job</b></td><td style="${EM.td}"><b>${c(job.set)}</b></td><td style="${EM.td}"><b>${c(job.pull)}</b></td><td style="${EM.td}"><b>${c(job.end)}</b></td><td style="${EM.td}"><b>${job.days}</b></td></tr></table>`}
+
 /* readings: one document per room, zone or job per day */
 const readOf=(d,key)=>reads.find(x=>x.id===d+'_'+key)||null;
 const ptsOf=rid=>points.filter(p=>p.roomId===rid).sort((a,b)=>num(a.n)-num(b.n));
