@@ -15,6 +15,7 @@ function renderSetup(){
  <label>Estimated days<input id="sEst" type="number" min="1" value="${v('estDays')}"></label>
  <label>Flag rooms with no update after (days, 0 = off; rooms that are drying are skipped)<input id="sStale" type="number" min="0" value="${esc(staleN())}"></label>
  <label>Flag drying longer than (days, 0 = off)<input id="sDryN" type="number" min="0" value="${esc(dryN())}"></label>
+ <label>Remind if the daily email isn’t sent by (leave blank to turn off)<input id="sMailBy" type="time" value="${esc(P?.mailBy===''?'':(P?.mailBy||'16:00'))}"></label>
  <label>Work week (the weekly recap goes in the daily email on the last day)<select id="sWk">${[[5,'Monday to Friday'],[6,'Monday to Saturday'],[7,'Every day']].map(([n,t])=>`<option value="${n}"${(+P?.workWeek||5)===n?' selected':''}>${t}</option>`).join('')}</select></label>
  <label class="ck" style="grid-column:1/-1"><input type="checkbox" id="sMapOn" ${p.mapOn?'checked':''}> Use the affected area map on this project (optional). Adds a Map tab for sketching rooms and marking affected floors, walls and ceilings. Saves as soon as you tap it. <b id="sMapMsg" class="sm" style="color:var(--grn2)"></b></label>
  <label>Status<select id="sClosed"><option value="">Active</option><option value="1"${p.closed?' selected':''}>Closed</option></select></label>

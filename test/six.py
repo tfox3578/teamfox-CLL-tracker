@@ -1,7 +1,7 @@
 import asyncio,json,datetime
 from playwright.async_api import async_playwright
 html=open('new.html').read();d=json.load(open('test/data_big.json'));mock=open('test/mock.js').read()
-PID='p8lad6ocfqo0wix3gv9h';P=d['projects'][PID];P['showTimeline']=True;P.update(pcName='Taylor Brooks',pmName='Jordan Lee',pmPhone='555-0102',estDays=10)
+PID='p8lad6ocfqo0wix3gv9h';P=d['projects'][PID];P['showTimeline']=True;P.update(pcName='Amy Jameson',pmName='Jordan Lee',pmPhone='732-555-0142',estDays=10)
 T=datetime.date(2026,12,13)
 for i,(k,r) in enumerate(d[f'projects/{PID}/rooms'].items()):
   if i<10: r['gStart']=(T+datetime.timedelta(days=i-4)).isoformat();r['gEnd']=(T+datetime.timedelta(days=i-2)).isoformat()
@@ -48,11 +48,11 @@ async def main():
     await pg.click('#newBtn');await pg.wait_for_timeout(200)
     await pg.fill('#nName','Copy Test');await pg.select_option('#nCopy',PID);await pg.wait_for_timeout(100)
     await pg.click('#dlgForm button[value=save]');await pg.wait_for_timeout(1500)
-    w=await pg.evaluate("window.__W.filter(x=>x[0]==='add').map(x=>x[1].split('/').slice(-1)[0])")
+    w=await pg.evaluate("window.__W.filter(x=>x[0]==='add'||(x[0]==='set'&&/[/]i[a-z0-9]{8,}$/.test(x[1]))).map(x=>x[1].split('/').slice(x[0]==='add'?-1:-2)[0])")
     from collections import Counter;print('adds',Counter(w))
-    np=await pg.evaluate("window.__W.find(x=>x[1]==='projects')[2]")
+    np=await pg.evaluate("window.__W.find(x=>x[1]==='projects'||/^projects[/]i[a-z0-9]{8,}$/.test(x[1]))[2]")
     print('newproj',{k:np.get(k) for k in ['name','pcName','pmName','estDays','copiedFrom']})
-    nr=await pg.evaluate("window.__W.filter(x=>x[0]==='add'&&x[1].endsWith('/rooms')).map(x=>[x[2].name,Object.values(x[2].items).length,Object.values(x[2].items).some(i=>i.done),x[2].gStart||null])")
+    nr=await pg.evaluate("window.__W.filter(x=>(x[0]==='add'&&x[1].endsWith('/rooms'))||(x[0]==='set'&&/[/]rooms[/]i[a-z0-9]{8,}$/.test(x[1]))).map(x=>[x[2].name,Object.values(x[2].items).length,Object.values(x[2].items).some(i=>i.done),x[2].gStart||null])")
     print('rooms',len(nr),nr[:3])
     print(await pg.evaluate('__ERR'));await b.close()
 asyncio.run(main())

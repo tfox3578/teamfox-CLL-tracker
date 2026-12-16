@@ -203,6 +203,7 @@ function renderDry(force){const el=$('#dryBody');if(!el)return;if(!dryAny()){el.
  const ts=eqTypes();let h='';
  if(eqOn()){h+=`<div class="kpis">${ts.map(t=>{const n=allKeys().reduce((s,k)=>s+running(k,t.id),0),ed=allKeys().reduce((s,k)=>s+eqDays(k,t.id),0);return`<div class="kpi"><span class="sm mut">${esc(t.name)}s running</span><b>${n}</b><span class="xs mut">${ed} equip-days${t.scope==='zone'?' · by zone':''}</span></div>`}).join('')}</div>`}
  if(rdOn()){const miss=rooms.filter(r=>needReadToday(r.id));const zmiss=zones.filter(z=>z.hvacOn!==false&&!readOf(today(),zKey(z.id))&&(zRooms(z.id).some(r=>roomActive(r.id))));const jmiss=!readOf(today(),'job');
+  {const gs=gppStalls();if(gs.length)h+=`<div class="note" style="margin-bottom:12px;border-left:4px solid #b3261e">${gs.map(x=>`<div><b>${esc(gppStallText(x))}.</b> Check the dehus, HVAC, and doors or windows left open.</div>`).join('')}</div>`}
   if(miss.length||jmiss||zmiss.length)h+=`<div class="note" style="margin-bottom:16px">${miss.length?`<b>${miss.length} room${miss.length===1?'':'s'} still need${miss.length===1?'s':''} today’s readings:</b> ${miss.map(r=>esc(r.name)+' ('+esc(zOf(r.zoneId)?.name||'')+')').join(', ')}. `:''}${jmiss?'<b>Outside and reference</b> not taken today. ':''}${zmiss.length?`<b>Zone readings</b> missing: ${zmiss.map(z=>esc(z.name)).join(', ')}.`:''}</div>`;
   const jr=readOf(d,'job');const dr=dryDraft.job||(dryDraft.job={});const val=p=>{const dv=getPath(dr,p);return dv!==undefined?dv:getPath(jr,p)};
   h+=`<div class="panel" id="dxJob"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Job readings · ${d===today()?'today':esc(sd(d))}</h3>${isMgr&&canW?`<label style="margin:0" class="sm">Readings for <input type="date" id="dxJDate" value="${esc(d)}" max="${today()}" style="width:auto"></label>`:'<span class="xs mut">Taken once a day for the whole job</span>'}</div>
@@ -279,8 +280,8 @@ function dryFlags(r){const f=[];if(!dryAny())return f;const rid=r.id;
 function eqDayIssues(){if(!eqOn()||!isMgr)return{miss:[],eqd:[]};const miss=[],eqd=[],t=today();let d=addDays(t,-13);if(okDate(P.start)&&P.start>d)d=P.start;
  for(;d<=t;d=addDays(d,1)){if(!eqRunOn(d))continue;const crew=signins.some(s=>s.date===d&&entriesOf(s).length);
   if(d<t&&reqState(d,REQ[2])==='miss')miss.push(d);if(!crew&&P.dayType?.[d]==='work'&&d<t)eqd.push(d)}return{miss,eqd}}
-function renderEqNote(){const el=$('#bEqNote');if(!el)return;const{miss,eqd}=eqDayIssues();if(!miss.length&&!eqd.length){el.innerHTML='';return}
- el.innerHTML=`<div class="note" style="border-left:4px solid var(--org,#f47b20)">${miss.length?`<div><b>Schedule C missing</b> for ${esc(list(miss.map(sd)))}. Equipment was on site ${miss.length>1?'those days':'that day'}. <button type="button" class="lnk" data-eqn="paper">Open Schedules</button></div>`:''}${eqd.map(d=>`<div style="margin-top:4px"><b>${esc(sd(d))}:</b> equipment on site and no crew signed in, but it's marked a work day. <button type="button" class="lnk" data-eqd="${d}">Make it equipment-only</button></div>`).join('')}</div>`}
+function renderEqNote(){const el=$('#bEqNote');if(!el)return;const{miss,eqd}=eqDayIssues();const gs=gppStalls(),ml=mailLate();if(!miss.length&&!eqd.length&&!gs.length&&!ml){el.innerHTML='';return}
+ el.innerHTML=`<div class="note" style="border-left:4px solid var(--org,#f47b20)">${miss.length?`<div><b>Schedule C missing</b> for ${esc(list(miss.map(sd)))}. Equipment was on site ${miss.length>1?'those days':'that day'}. <button type="button" class="lnk" data-eqn="paper">Open Schedules</button></div>`:''}${ml?`<div><b>Today's daily update email hasn't been sent.</b> <button type="button" class="lnk" data-eqn="update">Open Daily update</button></div>`:''}${gs.map(x=>`<div style="margin-top:4px"><b>${esc(gppStallText(x))}.</b> Check the dehus, HVAC, and doors or windows left open.</div>`).join('')}${eqd.map(d=>`<div style="margin-top:4px"><b>${esc(sd(d))}:</b> equipment on site and no crew signed in, but it's marked a work day. <button type="button" class="lnk" data-eqd="${d}">Make it equipment-only</button></div>`).join('')}</div>`}
 document.addEventListener('click',async e=>{const a=e.target.closest?.('[data-eqn],[data-eqd],[data-dxprint],#dxCsv');if(!a)return;
  if(a.dataset.eqn)show(a.dataset.eqn);
  if(a.dataset.eqd&&isMgr){try{await db.doc('projects/'+pid).update({dayType:{[a.dataset.eqd]:'equip'}});logAct(null,null,'day',`${sd(a.dataset.eqd)} set to equipment-only day`)}catch{}}
@@ -338,3 +339,48 @@ async function saveDryFinal(){if(!dryAny()||!isMgr||!assets)return;try{const htm
  await db.doc('projects/'+pid).update({dryFinal:Date.now()});logAct(null,null,'reading','Final Dry Report saved to Documents')}catch(e){msg('Could not save the final Dry Report: '+(e?.message||e))}}
 
 bindDryTab();bindDrySetup();
+
+/* ---------- zone GPP trend ---------- */
+function zoneGpp(zid){const rids=new Set(zRooms(zid).map(r=>r.id));const by={};
+ for(const x of reads){if(!x.key||!x.key.startsWith('r_')||!rids.has(x.key.slice(2))||!x.atm||!okDate(x.date))continue;const g=gppOf(x.atm.t,x.atm.rh);if(g==null)continue;(by[x.date]||=[]).push(g)}
+ return Object.entries(by).sort((a,b)=>a[0].localeCompare(b[0])).map(([d,a])=>[d,Math.round(a.reduce((s,v)=>s+v,0)/a.length)])}
+function gppStalls(){if(!rdOn())return[];const out=[];for(const z of sortBy(zones)){if(!zRooms(z.id).some(r=>roomActive(r.id)))continue;const s=zoneGpp(z.id);if(s.length<2)continue;const[a,b]=s.slice(-2);if(b[1]>=a[1]-1)out.push({z,from:a,to:b})}return out}
+const gppStallText=x=>`${x.z.floor?x.z.floor+' · ':''}${x.z.name}: room GPP not dropping (${x.from[1]} on ${sd(x.from[0])} → ${x.to[1]} on ${sd(x.to[0])})`;
+
+/* ---------- daily email reminder ---------- */
+function mailLate(){if(!isMgr||!P||P.mailBy===''||P.mailBy===null)return false;const by=P.mailBy||'16:00';if(!/^\d\d:\d\d$/.test(by))return false;const t=today();
+ if(okDate(P.start)&&P.start>t)return false;if(stageIdx()>=STAGES.length-1)return false;if(dayType(t)!=='work')return false;
+ const n=new Date(),hm=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');return hm>=by&&!P.mailSent?.[t]}
+async function markMailSent(d){if(!isMgr||!okDate(d))return;try{await db.doc(`projects/${pid}`).update({mailSent:{[d]:Date.now()}})}catch{}}
+setInterval(()=>{try{if(tab==='board'&&typeof renderEqNote==='function')renderEqNote()}catch{}},60000);
+
+/* ---------- offline queue: writes made with no signal are kept on this device and synced later ---------- */
+let rawDb=null,offQ=[],offBusy=false,offErr=0;const offReg={};
+function offLoad(){try{offQ=JSON.parse(localStorage.getItem('ft_offq')||'[]')||[]}catch{offQ=[]}}
+function offSave(){try{localStorage.setItem('ft_offq',JSON.stringify(offQ))}catch{}}
+const netErr=e=>!navigator.onLine||/network|fetch|offline|timeout|unavailable|disconnect|connection/i.test(String(e?.code||'')+' '+String(e?.message||e||''));
+const tmo=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),ms))]);
+function deepMerge(a,b){const o={...(a||{})};for(const[k,v]of Object.entries(b||{}))o[k]=v&&typeof v==='object'&&!Array.isArray(v)&&o[k]&&typeof o[k]==='object'&&!Array.isArray(o[k])?deepMerge(o[k],v):v;return o}
+function rawOp(q){const d=rawDb.doc(q.path);return q.op==='set'?d.set(q.data):q.op==='update'?d.update(q.data):d.delete()}
+async function offWrite(op,path,data){const q={op,path,data:data===undefined?null:JSON.parse(JSON.stringify(data)),t:Date.now()};
+ if(navigator.onLine&&!offQ.length){try{return await tmo(rawOp(q),15000)}catch(e){if(!netErr(e))throw e}}
+ offQ.push(q);offSave();offApplyLocal();offBar();return undefined}
+function wrapDb(r){rawDb=r;const W={doc:p=>{const d=r.doc(p);return{id:String(p).split('/').pop(),path:p,get:(...a)=>d.get(...a),onSnapshot:(...a)=>d.onSnapshot(...a),set:x=>offWrite('set',p,x),update:x=>offWrite('update',p,x),delete:()=>offWrite('delete',p)}},
+ collection:p=>{const c=r.collection(p);return{get:(...a)=>c.get(...a),onSnapshot:(...a)=>c.onSnapshot(...a),where:(...a)=>c.where(...a),orderBy:(...a)=>c.orderBy(...a),limit:(...a)=>c.limit(...a),doc:id=>W.doc(p+'/'+(id||nid())),add:async x=>{const id=nid();await offWrite('set',p+'/'+id,x);return{id}}}}};return W}
+function ovl(path,list){if(!offQ.length)return list;const m=new Map(list.map(x=>[x.id,x]));const pre=path+'/';
+ for(const q of offQ){if(!q.path.startsWith(pre))continue;const id=q.path.slice(pre.length);if(!id||id.includes('/'))continue;
+  if(q.op==='delete')m.delete(id);else if(q.op==='set')m.set(id,{id,...q.data});else m.set(id,deepMerge(m.get(id)||{id},q.data))}
+ return[...m.values()]}
+function offSub(path,list,set){offReg[path]={list,set};set(ovl(path,list))}
+function offClear(keep){for(const k of Object.keys(offReg))if(k!==keep)delete offReg[k]}
+function offApplyLocal(){for(const[p,r]of Object.entries(offReg))r.set(ovl(p,r.list));try{renderAll()}catch{}}
+async function offKick(){if(offBusy||!offQ.length||!navigator.onLine||!rawDb)return offBar();offBusy=true;offBar();
+ while(offQ.length){const q=offQ[0];try{await tmo(rawOp(q),20000)}catch(e){if(netErr(e))break;offErr++}offQ.shift();offSave()}
+ offBusy=false;offBar();if(!offQ.length)offApplyLocal()}
+function offBar(){let el=document.getElementById('offBar');if(!el){el=document.createElement('div');el.id='offBar';el.setAttribute('role','status');document.body.appendChild(el)}
+ const n=offQ.length,s=n===1?'':'s';let t='',c='';
+ if(!navigator.onLine)t=n?`No signal. ${n} change${s} saved on this device. They'll sync when you're back online, so keep this page open. Photos and schedules need signal.`:`No signal. Keep entering scope, updates and readings; they'll sync when you're back online. Photos and schedules need signal.`,c='off';
+ else if(n)t=`Syncing ${n} change${s} saved while offline…`,c='sync';
+ else if(offErr)t=`${offErr} change${offErr===1?'':'s'} saved offline couldn't sync. Check the room and enter ${offErr===1?'it':'them'} again.`,c='err';
+ el.textContent=t;el.className=c;el.hidden=!t}
+window.addEventListener('online',()=>{offKick()});window.addEventListener('offline',()=>offBar());setInterval(()=>{if(offQ.length)offKick()},20000);

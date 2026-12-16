@@ -6,7 +6,7 @@ function openProject(id){
  if(!P){renderHome();return}
  if(!canW)tab='stake';show(tab);renderAll();
  const fail=w=>e=>setStatus(w+' unavailable ('+(e?.code||e)+')');
- const sub=(c,set,w)=>subs.push(db.collection(`projects/${id}/${c}`).onSnapshot(s=>{set(s.docs.map(d=>({id:d.id,...d.data()})));renderAll()},fail(w)));
+ offClear('projects');const sub=(c,set,w)=>subs.push(db.collection(`projects/${id}/${c}`).onSnapshot(s=>{offSub(`projects/${id}/${c}`,s.docs.map(d=>({id:d.id,...d.data()})),set);renderAll()},fail(w)));
  sub('zones',v=>zones=v,'Zones');sub('rooms',v=>rooms=v,'Rooms');
  sub('forms',v=>forms=v.sort((x,y)=>num(y.at)-num(x.at)),'Schedules');sub('signins',v=>signins=v,'Sign-ins');
  sub('activity',v=>acts=v.sort((x,y)=>num(y.at)-num(x.at)),'Activity');sub('equip',v=>equipEv=v,'Equipment');sub('points',v=>points=v,'Reading points');sub('reads',v=>reads=v,'Readings');sub('docs',v=>docs=v,'Documents');sub('narr',v=>narrs=v,'Narrative');sub('reports',v=>reports=v,'Reports');sub('maps',v=>{maps=v;if(mapLocal&&!mapDrag&&!mapSaveT)mapLocal=null},'Map');
@@ -33,7 +33,7 @@ $('#pList').addEventListener('keydown',e=>{const c=e.target.closest('[data-f]');
 $('#uDate').addEventListener('change',()=>{uDirty=false;setRecap();updText()});$('#uRecap').addEventListener('change',()=>{uDirty=false;uWkDirty=false;syncRecap();updText()});$('#uDryLink').addEventListener('change',()=>{uDirty=false;updText()});$('#uWkNote').addEventListener('input',()=>{uWkDirty=true;uDirty=false;updText()});$('#uPlan').addEventListener('input',()=>{uDirty=false;updText()});$('#uNarr').addEventListener('change',()=>{uDirty=false;updText()});
 $('#uAud').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;aud=b.dataset.a;for(const x of $$('#uAud button'))x.setAttribute('aria-pressed',x===b);uDirty=false;syncRecap();updText()});
 $('#uMail').addEventListener('input',()=>{uDirty=true});
-$('#uCopy').addEventListener('click',async()=>{const el=$('#uMail');const html=el.innerHTML,txt=el.innerText;const ap=async ok=>{if(!ok)return;try{const x=await approveRecap();if(x)$('#uMsg').textContent+=x}catch(er){$('#uMsg').textContent+=' Could not approve the weekly report: '+(er?.message||er)}};
+$('#uCopy').addEventListener('click',async()=>{const el=$('#uMail');const html=el.innerHTML,txt=el.innerText;const ap=async ok=>{if(!ok)return;if(aud!=='int')markMailSent($('#uDate').value||today());try{const x=await approveRecap();if(x)$('#uMsg').textContent+=x}catch(er){$('#uMsg').textContent+=' Could not approve the weekly report: '+(er?.message||er)}};
  try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]);$('#uMsg').textContent='Copied with formatting. Paste it into your email.';await ap(1)}
  catch{try{const r=document.createRange();r.selectNodeContents(el);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);document.execCommand('copy');sel.removeAllRanges();$('#uMsg').textContent='Copied with formatting. Paste it into your email.';await ap(1)}catch{$('#uMsg').textContent='Select the email text and press Ctrl+C to copy.'}}});
 $('#setupForm').addEventListener('input',e=>{if(e.target.id!=='sMapOn')setupDirty=true});
@@ -41,7 +41,7 @@ $('#setupForm').addEventListener('submit',async e=>{if(!isMgr){e.preventDefault(
  const upd={name:v('#sName'),customer:v('#sCust'),job:v('#sJob'),address:v('#sAddr'),contactName:v('#sCName'),contactEmail:v('#sCEmail'),cc:v('#sCc'),start:v('#sStart'),closed:!!$('#sClosed').value,
   pcName:v('#sPcN'),pcPhone:v('#sPcP'),pcEmail:v('#sPcE'),pmName:v('#sPmN'),pmPhone:v('#sPmP'),pmEmail:v('#sPmE'),stakeLink:v('#sLink')};
  const est=Math.round(num(v('#sEst')));if(est>0)upd.estDays=est;
- {const wk=+$('#sWk')?.value;if([5,6,7].includes(wk))upd.workWeek=wk}if(String(v('#sStale')).trim()!==''){const sd=Math.round(num(v('#sStale')));if(sd>=0)upd.staleDays=sd}if(String(v('#sDryN')).trim()!==''){const dn=Math.round(num(v('#sDryN')));if(dn>=0)upd.dryDays=dn}
+ {const wk=+$('#sWk')?.value;if([5,6,7].includes(wk))upd.workWeek=wk}{const mb=$('#sMailBy');if(mb)upd.mailBy=/^\d\d:\d\d$/.test(mb.value)?mb.value:''}if(String(v('#sStale')).trim()!==''){const sd=Math.round(num(v('#sStale')));if(sd>=0)upd.staleDays=sd}if(String(v('#sDryN')).trim()!==''){const dn=Math.round(num(v('#sDryN')));if(dn>=0)upd.dryDays=dn}
  if(isMgr)upd.scopeTpl=$('#sTpl').value.split('\n').map(s=>s.trim()).filter(Boolean).map(t=>({id:nid(),text:t}));
  try{await db.doc('projects/'+pid).update(upd);for(const i of $$('#setupForm [data-sq]')){const r=rOf(i.dataset.sq),v=Math.max(0,Math.round(num(i.value)));if(r&&v!==num(r.sqft))await db.doc(`projects/${pid}/rooms/${r.id}`).update({sqft:v})}setupDirty=false;$('#sMsg').textContent='Saved.'}catch(er){$('#sMsg').textContent='Could not save: '+(er.message||er.code)}});
 $('#setupForm').addEventListener('click',async e=>{if(e.target.id!=='sDel')return;const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete this project';return}try{await db.doc('projects/'+pid).delete();location.hash=''}catch(er){$('#sMsg').textContent=er.message||er.code}});
@@ -52,12 +52,12 @@ $('#vtag').textContent=`Version ${CHANGES[0].v} · Build ${BUILD}`;
 renderHome();
 (async()=>{
  const t=setTimeout(()=>setStatus('Still connecting… data may not be available yet.'),10000);
- db=await claude.use('db');user=await claude.use('user');assets=await claude.use('assets');
+ db=await claude.use('db');if(db){offLoad();db=wrapDb(db)}user=await claude.use('user');assets=await claude.use('assets');if(assets){const A=assets;assets={upload:(...a)=>navigator.onLine?A.upload(...a):Promise.reject(new Error('No signal. Photos and schedules need signal. Try again when you\'re back online.'))}}setTimeout(offKick,1500);
  if(!db){clearTimeout(t);setStatus('Sign in to Claude to use this app.');return}
  if(user){me=await user.me();const c=await user.can('data.write');canW=c!==false;try{isMgr=!!(await user.canEdit())}catch{isMgr=false}}
  if(!canW)tab='stake';
  db.collection('projects').onSnapshot(s=>{clearTimeout(t);setStatus(s.metadata.fromCache?'Syncing…':(!canW?'View only':isMgr?'Live · manager':'Live'));
-  projects=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(!!a.closed-!!b.closed)||(b.created||0)-(a.created||0));
+  offSub('projects',s.docs.map(d=>({id:d.id,...d.data()})),v=>{projects=v.sort((a,b)=>(!!a.closed-!!b.closed)||(b.created||0)-(a.created||0));if(pid){const np=projects.find(p=>p.id===pid);if(np)P=np}});
   if(pid){const np=projects.find(p=>p.id===pid)||null;if(np&&!subs.length)openProject(pid);else if(np){P=np;renderSel();renderAll()}else if(!s.metadata.fromCache){P=null;renderSel();renderHome()}}else{renderSel();renderHome()}
  },e=>{clearTimeout(t);setStatus('Projects unavailable ('+e.code+')')});
  route();
