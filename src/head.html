@@ -275,7 +275,7 @@ label.btnlike{display:inline-flex;align-items:center;min-height:44px;padding:0 1
 
 <section id="v-board" hidden>
  <div class="panel"><div class="row" style="justify-content:space-between;margin-bottom:12px"><div><div class="sm mut">Project stage</div><h3 id="bStageName" style="margin:0"></h3></div><div class="sm mut" id="bStageHint" style="max-width:520px"></div></div><div id="bStage"></div></div>
- <div class="kpis" id="bKpis"></div>
+ <div class="kpis" id="bKpis"></div><div id="bEqNote"></div>
  <div class="cols">
   <div style="flex:999 1 620px"><div id="bTools" class="row" style="justify-content:space-between;margin-bottom:8px"></div><div class="scroll"><table class="btab" id="bTable"></table></div></div>
   <div style="flex:1 1 320px"><div id="bNarr"></div><h3>Today's activity</h3><div id="bAct"></div></div>
@@ -317,7 +317,7 @@ label.btnlike{display:inline-flex;align-items:center;min-height:44px;padding:0 1
  <h2>Daily update email</h2>
  <div class="grid2"><label>Day<input type="date" id="uDate"></label><label>Plan for next work day (optional)<input id="uPlan" placeholder="e.g. Start 2nd floor east wing"></label></div>
  <div class="row" style="margin:10px 0"><span class="sm mut">For</span><div class="seg" id="uAud"><button type="button" data-a="cust" aria-pressed="true">Customer</button><button type="button" data-a="int" aria-pressed="false">Internal</button></div><label class="ck"><input type="checkbox" id="uNarr" checked> Include today's narrative</label><label class="ck"><input type="checkbox" id="uRecap"> Include weekly recap</label></div>
- <div id="uRecapBox" hidden style="max-width:860px;margin:0 0 10px"><label>Summary for the week (optional, goes at the top of the recap)<textarea id="uWkNote" style="min-height:70px" placeholder="Highlights, what's next, anything the owner should know"></textarea></label><p class="xs mut" id="uRecapInfo" style="margin:4px 0 0"></p></div>
+ <div id="uRecapBox" hidden style="max-width:860px;margin:0 0 10px"><label>Summary for the week (optional, goes at the top of the recap)<textarea id="uWkNote" style="min-height:70px" placeholder="Highlights, what's next, anything the owner should know"></textarea></label><label class="ck" id="uDryLinkL" hidden style="margin-top:6px"><input type="checkbox" id="uDryLink"> Include a link to the Dry Report</label><p class="xs mut" id="uRecapInfo" style="margin:4px 0 0"></p></div>
  <p class="sm mut" id="uTo"></p>
  <div class="sm mut" style="margin-bottom:4px">Email preview. Click into it to edit before copying.</div>
  <div id="uMail" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Email text" style="background:#fff;color:#1f2a26;border:1px solid var(--line);border-radius:10px;padding:22px 26px;min-height:360px;max-width:860px"></div>
