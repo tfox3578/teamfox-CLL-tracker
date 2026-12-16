@@ -203,7 +203,7 @@ function renderDry(force){const el=$('#dryBody');if(!el)return;if(!dryAny()){el.
  const ts=eqTypes();let h='';
  if(eqOn()){h+=`<div class="kpis">${ts.map(t=>{const n=allKeys().reduce((s,k)=>s+running(k,t.id),0),ed=allKeys().reduce((s,k)=>s+eqDays(k,t.id),0);return`<div class="kpi"><span class="sm mut">${esc(t.name)}s running</span><b>${n}</b><span class="xs mut">${ed} equip-days${t.scope==='zone'?' · by zone':''}</span></div>`}).join('')}</div>`}
  if(rdOn()){const miss=rooms.filter(r=>needReadToday(r.id));const zmiss=zones.filter(z=>z.hvacOn!==false&&!readOf(today(),zKey(z.id))&&(zRooms(z.id).some(r=>roomActive(r.id))));const jmiss=!readOf(today(),'job');
-  {const gs=gppStalls();if(gs.length)h+=`<div class="note" style="margin-bottom:12px;border-left:4px solid #b3261e">${gs.map(x=>`<div><b>${esc(gppStallText(x))}.</b> Check the dehus, HVAC, and doors or windows left open.</div>`).join('')}</div>`}
+  {const gs=gppStalls(),df=dehuFails();if(gs.length||df.length)h+=`<div class="note" style="margin-bottom:12px;border-left:4px solid #b3261e">${gs.map(x=>`<div><b>${esc(gppStallText(x))}.</b> Check the dehus, HVAC, and doors or windows left open.</div>`).join('')}${dehuFailHTML(df)}</div>`}
   if(miss.length||jmiss||zmiss.length)h+=`<div class="note" style="margin-bottom:16px">${miss.length?`<b>${miss.length} room${miss.length===1?'':'s'} still need${miss.length===1?'s':''} today’s readings:</b> ${miss.map(r=>esc(r.name)+' ('+esc(zOf(r.zoneId)?.name||'')+')').join(', ')}. `:''}${jmiss?'<b>Outside and reference</b> not taken today. ':''}${zmiss.length?`<b>Zone readings</b> missing: ${zmiss.map(z=>esc(z.name)).join(', ')}.`:''}</div>`;
   const jr=readOf(d,'job');const dr=dryDraft.job||(dryDraft.job={});const val=p=>{const dv=getPath(dr,p);return dv!==undefined?dv:getPath(jr,p)};
   h+=`<div class="panel" id="dxJob"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Job readings · ${d===today()?'today':esc(sd(d))}</h3>${isMgr&&canW?`<label style="margin:0" class="sm">Readings for <input type="date" id="dxJDate" value="${esc(d)}" max="${today()}" style="width:auto"></label>`:'<span class="xs mut">Taken once a day for the whole job</span>'}</div>
@@ -276,12 +276,12 @@ function dryStakeHTML(){const se=eqOn()&&P?.skShowEq,sr=rdOn()&&P?.skShowRd;if(!
 const eqRunOn=d=>eqOn()&&allKeys().some(k=>eqTypes().some(t=>running(k,t.id,d)>0));
 function dryFlags(r){const f=[];if(!dryAny())return f;const rid=r.id;
  if(eqOn()&&rdOn()){const c=roomPtCounts(rid);const n=eqTypes().filter(t=>t.scope!=='zone').reduce((s,t)=>s+running(rKey(rid),t.id),0);if(c.open&&c.dry===c.open&&n)f.push('Dry, equipment still set')}
- if(needReadToday(rid)&&dayType(today())!=='equip')f.push('No readings today');return f}
+ if(needReadToday(rid)&&dayType(today())!=='equip')f.push('No readings today');if(dehuFails().some(x=>x.r&&x.r.id===rid))f.push('Dehu not drying the air');return f}
 function eqDayIssues(){if(!eqOn()||!isMgr)return{miss:[],eqd:[]};const miss=[],eqd=[],t=today();let d=addDays(t,-13);if(okDate(P.start)&&P.start>d)d=P.start;
  for(;d<=t;d=addDays(d,1)){if(!eqRunOn(d))continue;const crew=signins.some(s=>s.date===d&&entriesOf(s).length);
   if(d<t&&reqState(d,REQ[2])==='miss')miss.push(d);if(!crew&&P.dayType?.[d]==='work'&&d<t)eqd.push(d)}return{miss,eqd}}
-function renderEqNote(){const el=$('#bEqNote');if(!el)return;const{miss,eqd}=eqDayIssues();const gs=gppStalls(),ml=mailLate();if(!miss.length&&!eqd.length&&!gs.length&&!ml){el.innerHTML='';return}
- el.innerHTML=`<div class="note" style="border-left:4px solid var(--org,#f47b20)">${miss.length?`<div><b>Schedule C missing</b> for ${esc(list(miss.map(sd)))}. Equipment was on site ${miss.length>1?'those days':'that day'}. <button type="button" class="lnk" data-eqn="paper">Open Schedules</button></div>`:''}${ml?`<div><b>Today's daily update email hasn't been sent.</b> <button type="button" class="lnk" data-eqn="update">Open Daily update</button></div>`:''}${gs.map(x=>`<div style="margin-top:4px"><b>${esc(gppStallText(x))}.</b> Check the dehus, HVAC, and doors or windows left open.</div>`).join('')}${eqd.map(d=>`<div style="margin-top:4px"><b>${esc(sd(d))}:</b> equipment on site and no crew signed in, but it's marked a work day. <button type="button" class="lnk" data-eqd="${d}">Make it equipment-only</button></div>`).join('')}</div>`}
+function renderEqNote(){const el=$('#bEqNote');if(!el)return;const{miss,eqd}=eqDayIssues();const gs=gppStalls(),ml=mailLate(),df=dehuFails();if(!miss.length&&!eqd.length&&!gs.length&&!ml&&!df.length){el.innerHTML='';return}
+ el.innerHTML=`<div class="note" style="border-left:4px solid var(--org,#f47b20)">${miss.length?`<div><b>Schedule C missing</b> for ${esc(list(miss.map(sd)))}. Equipment was on site ${miss.length>1?'those days':'that day'}. <button type="button" class="lnk" data-eqn="paper">Open Schedules</button></div>`:''}${ml?`<div><b>Today's daily update email hasn't been sent.</b> <button type="button" class="lnk" data-eqn="update">Open Daily update</button></div>`:''}${gs.map(x=>`<div style="margin-top:4px"><b>${esc(gppStallText(x))}.</b> Check the dehus, HVAC, and doors or windows left open.</div>`).join('')}${dehuFailHTML(df)}${eqd.map(d=>`<div style="margin-top:4px"><b>${esc(sd(d))}:</b> equipment on site and no crew signed in, but it's marked a work day. <button type="button" class="lnk" data-eqd="${d}">Make it equipment-only</button></div>`).join('')}</div>`}
 document.addEventListener('click',async e=>{const a=e.target.closest?.('[data-eqn],[data-eqd],[data-dxprint],#dxCsv');if(!a)return;
  if(a.dataset.eqn)show(a.dataset.eqn);
  if(a.dataset.eqd&&isMgr){try{await db.doc('projects/'+pid).update({dayType:{[a.dataset.eqd]:'equip'}});logAct(null,null,'day',`${sd(a.dataset.eqd)} set to equipment-only day`)}catch{}}
@@ -346,6 +346,16 @@ function zoneGpp(zid){const rids=new Set(zRooms(zid).map(r=>r.id));const by={};
  return Object.entries(by).sort((a,b)=>a[0].localeCompare(b[0])).map(([d,a])=>[d,Math.round(a.reduce((s,v)=>s+v,0)/a.length)])}
 function gppStalls(){if(!rdOn())return[];const out=[];for(const z of sortBy(zones)){if(!zRooms(z.id).some(r=>roomActive(r.id)))continue;const s=zoneGpp(z.id);if(s.length<2)continue;const[a,b]=s.slice(-2);if(b[1]>=a[1]-1)out.push({z,from:a,to:b})}return out}
 const gppStallText=x=>`${x.z.floor?x.z.floor+' · ':''}${x.z.name}: room GPP not dropping (${x.from[1]} on ${sd(x.from[0])} → ${x.to[1]} on ${sd(x.to[0])})`;
+
+/* dehu exhaust and desiccant outlet should be drier than the zone */
+function eqLabel(k){const[tid,n]=String(k).split('#');const t=eqTypes().find(x=>x.id===tid);return(t?t.name.replace(/ dehu$/i,''):tid)+(n?' #'+n:'')}
+function dehuFails(){if(!rdOn())return[];const out=[],cut=addDays(today(),-2);
+ for(const z of sortBy(zones)){const s=zoneGpp(z.id);if(!s.length)continue;const[d,zg]=s[s.length-1];if(d<cut)continue;
+  for(const r of zRooms(z.id)){const x=readOf(d,rKey(r.id));for(const[k,v]of Object.entries(x?.exh||{})){const g=gppOf(v?.t,v?.rh);if(g!=null&&g>=zg)out.push({z,r,k,g,zg,d})}}
+  const zx=readOf(d,zKey(z.id));for(const[k,v]of Object.entries(zx?.des||{})){const g=gppOf(v?.t,v?.rh);if(g!=null&&g>=zg)out.push({z,r:null,k,g,zg,d})}}
+ return out}
+const dehuFailText=x=>`${x.r?x.r.name+' · ':''}${eqLabel(x.k)}: ${x.r?'exhaust':'outlet'} ${x.g} GPP is not lower than the zone's ${x.zg} GPP (${sd(x.d)})`;
+const dehuFailHTML=fs=>fs.map(x=>`<div style="margin-top:4px"><b>${esc(dehuFailText(x))}.</b> It isn't pulling moisture out and may be adding it. Check the unit, its filter and drain, and where it's set.</div>`).join('');
 
 /* ---------- daily email reminder ---------- */
 function mailLate(){if(!isMgr||!P||P.mailBy===''||P.mailBy===null)return false;const by=P.mailBy||'16:00';if(!/^\d\d:\d\d$/.test(by))return false;const t=today();

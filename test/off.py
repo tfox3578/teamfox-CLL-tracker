@@ -4,7 +4,7 @@ html=open('new.html').read();mock=open('test/mock.js').read()
 d=json.load(open('test/data_demo.json'));PID='p8lad6ocfqo0wix3gv9h'
 d['projects'][PID].update(rdOn=True,mailBy='00:00',stage=3,dayType={__import__('datetime').date.today().isoformat():'work'})
 rooms=d[f'projects/{PID}/rooms'];r1=[k for k,v in rooms.items() if v.get('name')=='Unit 308'][0]
-d[f'projects/{PID}/reads']={f'{dt}_r_{r1}':dict(key='r_'+r1,date=dt,atm=dict(t=72,rh=rh),taken='Crew A') for dt,rh in [('2026-12-14',40),('2026-12-15',42)]}
+d[f'projects/{PID}/reads']={f'{dt}_r_{r1}':dict(key='r_'+r1,date=dt,atm=dict(t=72,rh=rh),exh={'lgr#1':dict(t=95,rh=22 if dt<'2026-12-15' else 30)},taken='Crew A') for dt,rh in [('2026-12-14',40),('2026-12-15',42)]}
 d[f'projects/{PID}/points']={'p1':{'roomId':r1,'n':1,'x':None,'y':None,'segs':[{'mat':'Drywall','meter':'Pin','goal':10,'from':'2026-12-14'}]}}
 async def main():
   async with async_playwright() as p:
@@ -15,7 +15,10 @@ async def main():
     await E("document.querySelector('[data-t=board]').click()");await W(500)
     print('board note:',await E("document.querySelector('#bEqNote').innerText"))
     await E("document.querySelector('[data-t=dry]').click()");await W(400)
-    print('dry tab gpp note:','not dropping' in await E("document.querySelector('#dryBody').innerText"))
+    print('dry tab gpp note:','not dropping' in await E("document.querySelector('#dryBody').innerText"),'| dehu note:',[l for l in (await E("document.querySelector('#dryBody').innerText")).split('\n') if 'exhaust' in l and 'GPP is' in l])
+    await E("document.querySelector('[data-t=board]').click()");await W(300)
+    print('room flag:',await E("[...document.querySelectorAll('.chip.flag')].map(x=>x.textContent).filter(t=>/Dehu/.test(t))"))
+    await E("document.querySelector('[data-t=dry]').click()");await W(300)
     # offline
     await ctx.set_offline(True);await W(300)
     print('bar offline:',await E("document.querySelector('#offBar')?.innerText"))
