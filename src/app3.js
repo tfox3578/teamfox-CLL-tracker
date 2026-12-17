@@ -16,6 +16,7 @@ function renderSetup(){
  <label>Estimated days<input id="sEst" type="number" min="1" value="${v('estDays')}"></label>
  <label>Flag rooms with no update after (days, 0 = off; rooms that are drying are skipped)<input id="sStale" type="number" min="0" value="${esc(staleN())}"></label>
  <label>Flag drying longer than (days, 0 = off)<input id="sDryN" type="number" min="0" value="${esc(dryN())}"></label>
+ <label class="row" style="gap:8px;font-weight:600"><input type="checkbox" class="tgi" role="switch" id="sOneThread" ${P?.oneThread!==false?'checked':''}> One email thread for this job</label><p class="xs mut" style="margin:-4px 0 6px">The subject stays “${esc(P?.name||'Project')} - Project Updates” and the date goes at the top of each email, so every update lands in one conversation.</p>
  <label>Remind if the daily email isn’t sent by (leave blank to turn off)<input id="sMailBy" type="time" value="${esc(P?.mailBy===''?'':(P?.mailBy||'16:00'))}"></label>
  <label>Ceiling height in feet (for dehu suggestions)<input id="sCeilH" type="number" min="6" max="60" step="0.5" value="${esc(P?.ceilH||8)}"></label>
  <label>Work week (the weekly recap goes in the daily email on the last day)<select id="sWk">${[[5,'Monday to Friday'],[6,'Monday to Saturday'],[7,'Every day']].map(([n,t])=>`<option value="${n}"${(+P?.workWeek||5)===n?' selected':''}>${t}</option>`).join('')}</select></label>
