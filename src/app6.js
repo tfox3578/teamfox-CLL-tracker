@@ -39,7 +39,7 @@ $('#uCopy').addEventListener('click',async()=>{const el=$('#uMail');const html=e
 $('#setupForm').addEventListener('input',e=>{if(e.target.id!=='sMapOn')setupDirty=true});
 $('#setupForm').addEventListener('submit',async e=>{if(!isMgr){e.preventDefault();return}e.preventDefault();const v=s=>$(s).value.trim();
  const upd={name:v('#sName'),customer:v('#sCust'),job:v('#sJob'),address:v('#sAddr'),contactName:v('#sCName'),contactEmail:v('#sCEmail'),cc:v('#sCc'),start:v('#sStart'),closed:!!$('#sClosed').value,
-  pcName:v('#sPcN'),pcPhone:v('#sPcP'),pcEmail:v('#sPcE'),pmName:v('#sPmN'),pmPhone:v('#sPmP'),pmEmail:v('#sPmE'),stakeLink:v('#sLink'),docuSketch:/^https:\/\/\S+$/i.test(String(v('#sDocuS')||'').trim())?String(v('#sDocuS')).trim():''};
+  pcName:v('#sPcN'),pcPhone:v('#sPcP'),pcEmail:v('#sPcE'),pmName:v('#sPmN'),pmPhone:v('#sPmP'),pmEmail:v('#sPmE'),stakeLink:v('#sLink'),docuSketch:(u=>{u=String(u||'').trim();if(u&&!/^[a-z]+:\/\//i.test(u))u='https://'+u.replace(/^\/+/,'');u=u.replace(/^http:\/\//i,'https://');return /^https:\/\/[^\s.\/]+\.\S+$/i.test(u)?u:''})(v('#sDocuS'))};
  const est=Math.round(num(v('#sEst')));if(est>0)upd.estDays=est;
  {const wk=+$('#sWk')?.value;if([5,6,7].includes(wk))upd.workWeek=wk}{const ot=$('#sOneThread');if(ot)upd.oneThread=ot.checked}{const ch=num($('#sCeilH')?.value);if(ch>=6&&ch<=60)upd.ceilH=ch}{const mb=$('#sMailBy');if(mb)upd.mailBy=/^\d\d:\d\d$/.test(mb.value)?mb.value:''}if(String(v('#sStale')).trim()!==''){const sd=Math.round(num(v('#sStale')));if(sd>=0)upd.staleDays=sd}if(String(v('#sDryN')).trim()!==''){const dn=Math.round(num(v('#sDryN')));if(dn>=0)upd.dryDays=dn}
  if(isMgr)upd.scopeTpl=$('#sTpl').value.split('\n').map(s=>s.trim()).filter(Boolean).map(t=>({id:nid(),text:t}));

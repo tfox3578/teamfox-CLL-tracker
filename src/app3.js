@@ -12,7 +12,7 @@ function renderSetup(){
  <label>CC on updates (comma separated)<input id="sCc" value="${v('cc')}"></label>
  <label>Start date<input id="sStart" type="date" value="${v('start')}"></label>
  <label>Stakeholder View link (for emails)<input id="sLink" type="url" placeholder="https://" value="${v('stakeLink')}"></label>
- <label>DocuSketch share link (shows on the Stakeholder View)<input id="sDocuS" type="url" placeholder="https://" value="${v('docuSketch')}"></label>
+ <label>DocuSketch share link (shows on the Stakeholder View)<input id="sDocuS" type="text" inputmode="url" autocapitalize="off" placeholder="https://" value="${v('docuSketch')}"></label>
  <label>Estimated days<input id="sEst" type="number" min="1" value="${v('estDays')}"></label>
  <label>Flag rooms with no update after (days, 0 = off; rooms that are drying are skipped)<input id="sStale" type="number" min="0" value="${esc(staleN())}"></label>
  <label>Flag drying longer than (days, 0 = off)<input id="sDryN" type="number" min="0" value="${esc(dryN())}"></label>
