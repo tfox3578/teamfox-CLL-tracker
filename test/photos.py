@@ -13,7 +13,7 @@ async def main():
     await pg.add_init_script(f"window.__DATA={json.dumps(d)};window.__ROLE='mgr';"+mock)
     await pg.goto(f'http://t/#p-{PID}');await pg.wait_for_timeout(800);E=pg.evaluate;W=lambda n=300:pg.wait_for_timeout(n)
     await E("document.querySelector('[data-t=board]').click()");await W()
-    await E("[...document.querySelectorAll('#bTable button.lnk')].find(a=>a.textContent.trim()==='Unit 308').click()");await W(600)
+    await E("[...document.querySelectorAll('#bTable button.rn')].find(a=>a.textContent.trim()==='Unit 308').click()");await W(600)
     n=await E("document.querySelectorAll('#rdScope [data-phk=scope]').length");print('scope cams',n,'room cam',await E("!!document.querySelector('#rdCam [data-phk=room]')"),'issue cam',await E("!!document.querySelector('#rdIssCam [data-phk=issue]')"),'point cam',await E("!!document.querySelector('#rdDryX [data-phk=point]')"))
     async def up(sel,count):
       async with pg.expect_file_chooser() as fc:

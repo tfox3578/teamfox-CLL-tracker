@@ -14,7 +14,7 @@ async def main():
     await pg.goto(f'http://t/#p-{PID}');await pg.wait_for_timeout(800);E=pg.evaluate;W=lambda n=300:pg.wait_for_timeout(n)
     # place the point on the sketch first
     await E("document.querySelector('[data-t=board]').click()");await W()
-    await E("[...document.querySelectorAll('#bTable button.lnk')].find(a=>a.textContent.trim()==='Unit 308').click()");await W(600)
+    await E("[...document.querySelectorAll('#bTable button.rn')].find(a=>a.textContent.trim()==='Unit 308').click()");await W(600)
     await pg.click('[data-pplace]');await W()
     box=await (await pg.query_selector('#dxSk2 svg')).bounding_box();await pg.mouse.click(box['x']+box['width']*.4,box['y']+box['height']*.5);await W(600)
     print('placed',await E(f"__DATA['projects/{PID}/points'].p1.x!=null"))

@@ -15,7 +15,7 @@ async def main():
     C=lambda sel:E(f"document.querySelector('{sel}').click()")
     print('tabs:',await E("[...document.querySelectorAll('#tabs button')].filter(b=>!b.hidden).map(b=>b.dataset.t).join(',')"))
     await C('[data-t=board]');await W()
-    await E("[...document.querySelectorAll('#bTable button.lnk')].find(a=>a.textContent.trim()==='Unit 308').click()");await W(500)
+    await E("[...document.querySelectorAll('#bTable button.rn')].find(a=>a.textContent.trim()==='Unit 308').click()");await W(500)
     print('room panels:',await E("[...document.querySelectorAll('#rdDryX h3')].map(h=>h.textContent).join(' | ')"))
     # equipment: +2 air movers, +1 LGR
     for sel in ['[data-eq=am][data-d="1"]','[data-eq=am][data-d="1"]','[data-eq=lgr][data-d="1"]']:
@@ -74,7 +74,7 @@ async def main():
     await cp.add_init_script(f"window.__DATA={json.dumps(d)};window.__ROLE='crew';"+mock)
     await cp.goto(f'http://t/#p-{PID}');await cp.wait_for_timeout(700)
     await cp.evaluate("document.querySelector('[data-t=board]').click()");await cp.wait_for_timeout(300)
-    await cp.evaluate("[...document.querySelectorAll('#bTable button.lnk')].find(a=>a.textContent.trim()==='Unit 310').click()");await cp.wait_for_timeout(500)
+    await cp.evaluate("[...document.querySelectorAll('#bTable button.rn')].find(a=>a.textContent.trim()==='Unit 310').click()");await cp.wait_for_timeout(500)
     print('crew: date picker',await cp.evaluate("!!document.querySelector('#dxDate')"),'| taken-by',await cp.evaluate("!!document.querySelector('#dxTaken')"),'| steppers',await cp.evaluate("document.querySelectorAll('[data-eq]').length"))
     await cp.evaluate("document.querySelector('[data-eq=am][data-d=\"1\"]').click()");await cp.wait_for_timeout(400)
     print('crew assign prompt shown:',await cp.evaluate("!document.querySelector('#rdAsk').hidden"))

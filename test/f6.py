@@ -37,7 +37,7 @@ async def main():
     el=await pg.query_selector('#printArea .ptab:has(td.pdon)');
     if el: await el.screenshot(path='test/dryrep_color.png')
     await E("document.querySelector('[data-t=board]').click()");await W()
-    await E("[...document.querySelectorAll('#bTable button.lnk')].find(a=>a.textContent.trim()==='Unit 308').click()");await W(500)
+    await E("[...document.querySelectorAll('#bTable button.rn')].find(a=>a.textContent.trim()==='Unit 308').click()");await W(500)
     await pg.click('#dxAdd');await W();await pg.fill('#dxRef','10');await pg.fill('#dxFirst','30');await pg.click('#dxAddOk');await W(700)
     np=await E(f"Object.values(__DATA['projects/{PID}/points']).filter(x=>x.n===3).map(x=>[x.x,x.y])");print('added without tap',np)
     b2=await pg.query_selector('[data-pplace]');print('mark btn',bool(b2))

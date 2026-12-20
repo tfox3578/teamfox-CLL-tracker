@@ -19,10 +19,12 @@ $('#projSel').addEventListener('change',e=>location.hash=e.target.value?'p-'+e.t
 $('#newBtn').addEventListener('click',()=>db?newProjDlg():setStatus('Not connected yet'));$('#newBtn2').addEventListener('click',()=>db&&newProjDlg());
 $('#homeCards').addEventListener('click',e=>{const c=e.target.closest('[data-p]');if(c)location.hash='p-'+c.dataset.p});
 $('#homeCards').addEventListener('keydown',e=>{const c=e.target.closest('[data-p]');if(c&&e.key==='Enter')location.hash='p-'+c.dataset.p});
-$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;show(tab);renderAll()});
+$('#tabs').addEventListener('click',e=>{const mb=e.target.closest('#moreBtn');if(mb){const m=$('#moreMenu');m.hidden=!m.hidden;mb.setAttribute('aria-expanded',String(!m.hidden));if(!m.hidden)m.querySelector('button:not([hidden])')?.focus();return}const b=e.target.closest('[data-t]');if(!b)return;$('#moreMenu').hidden=true;$('#moreBtn').setAttribute('aria-expanded','false');tab=b.dataset.t;show(tab);renderAll()});
+document.addEventListener('click',e=>{const m=$('#moreMenu');if(m&&!m.hidden&&!e.target.closest('.moreW')){m.hidden=true;$('#moreBtn').setAttribute('aria-expanded','false')}});document.addEventListener('keydown',e=>{if(e.key==='Escape'){const m=$('#moreMenu');if(m&&!m.hidden){m.hidden=true;$('#moreBtn').setAttribute('aria-expanded','false');$('#moreBtn').focus()}}});
 $('#zCards').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(b)zoneDlg(b.dataset.z)});
 $('#bTools').addEventListener('click',e=>{const f=e.target.closest('[data-bfilt]');if(f){bFilt=f.dataset.bfilt;renderBoard();return}
  const a=e.target.closest('[data-ball]');if(a){const o=a.dataset.ball==='1';for(const z of zones)bFold[z.id]=o;saveFold('ft_bfold',bFold);renderBoard()}});
+for(const id of ['#bKpis','#bAttn'])$(id).addEventListener('click',e=>{const f=e.target.closest('[data-bfilt]');if(f){bFilt=f.dataset.bfilt;renderBoard();$('#bTools')?.scrollIntoView({block:'nearest'});return}const r=e.target.closest('[data-r]');if(r)roomDlg(r.dataset.r,true)});
 $('#bTable').addEventListener('click',e=>{const tg=e.target.closest('[data-bf]');if(tg){if(bFilt!=='all')return;const id=tg.dataset.bf;bFold[id]=!zOpen(bFold,id,zRooms(id).length);saveFold('ft_bfold',bFold);renderBoard();return}const z=e.target.closest('[data-z]'),r=e.target.closest('[data-r]');if(z)zoneDlg(z.dataset.z);if(r)roomDlg(r.dataset.r,true)});
 $('#zFind').addEventListener('input',renderZones);$('#zFilt').addEventListener('change',renderZones);
 $('#addZones').addEventListener('click',addZonesDlg);$('#addZones2').addEventListener('click',addZonesDlg);

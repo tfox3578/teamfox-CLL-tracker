@@ -24,7 +24,7 @@ async def main():
     print('bar offline:',await E("document.querySelector('#offBar')?.innerText"))
     n0=await E("__W.length")
     await E("document.querySelector('[data-t=board]').click()");await W()
-    await E("[...document.querySelectorAll('#bTable button.lnk')].find(a=>a.textContent.trim()==='Unit 308').click()");await W(500)
+    await E("[...document.querySelectorAll('#bTable button.rn')].find(a=>a.textContent.trim()==='Unit 308').click()");await W(500)
     await pg.fill('[data-pt=p1]','33');await pg.fill('[data-th="atm.t"]','70');await pg.fill('[data-th="atm.rh"]','35')
     await pg.click('#dxSave');await W(800)
     print('writes while offline:',await E("__W.length")-n0,'| queued:',await E("JSON.parse(localStorage.getItem('ft_offq')||'[]').map(q=>q.op+' '+q.path.split('/').slice(2).join('/'))"))

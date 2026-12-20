@@ -13,7 +13,7 @@ async def main():
     await pg.add_init_script(f"window.__DATA={json.dumps(d)};window.__ROLE='mgr';"+mock)
     await pg.goto(f'http://t/#p-{PID}');await pg.wait_for_timeout(700);E=pg.evaluate;W=lambda n=300:pg.wait_for_timeout(n)
     await E("document.querySelector('[data-t=board]').click()");await W()
-    await E("[...document.querySelectorAll('#bTable button.lnk')].find(a=>a.textContent.trim()==='Unit 308').click()");await W(500)
+    await E("[...document.querySelectorAll('#bTable button.rn')].find(a=>a.textContent.trim()==='Unit 308').click()");await W(500)
     for sel in ['[data-eq=am][data-d="1"]','[data-eq=lgr][data-d="1"]','[data-eq=xl][data-d="1"]']:
       await pg.click(sel);await W(250)
     await pg.click('#dxAdd');await W()

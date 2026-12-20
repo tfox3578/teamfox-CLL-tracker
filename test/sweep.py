@@ -25,7 +25,7 @@ async def main():
         cons=[];pg.on('console',lambda m,c=cons:c.append(m.text) if m.type=='error' else None);pg.on('pageerror',lambda e,c=cons:c.append(str(e)))
         await pg.add_init_script(f"window.__DATA={json.dumps(d)};window.__ROLE='{role}';window.print=()=>{{}};"+mock)
         await pg.goto(f'http://t/#p-{PID}');await pg.wait_for_timeout(700)
-        vis=await pg.evaluate("[...document.querySelectorAll('nav.tabs button')].filter(b=>b.offsetParent).map(b=>b.dataset.t)")
+        vis=await pg.evaluate("[...new Set([...document.querySelectorAll('nav.tabs button[data-t]')].filter(b=>!b.hidden).map(b=>b.dataset.t))]")
         for t in vis:
           await pg.evaluate(f"document.querySelector('[data-t={t}]').click()");await pg.wait_for_timeout(250)
           ov=await pg.evaluate("document.documentElement.scrollWidth-innerWidth")

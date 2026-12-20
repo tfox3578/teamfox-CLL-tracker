@@ -42,7 +42,7 @@ async def main():
     async def sug():
       await E("document.querySelector('[data-t=board]').click()");await W()
       nm=rooms[rid]['name']
-      await E(f"[...document.querySelectorAll('#bTable button.lnk')].find(a=>a.textContent.trim()==={json.dumps(nm)}).click()");await W(600)
+      await E(f"[...document.querySelectorAll('#bTable button.rn')].find(a=>a.textContent.trim()==={json.dumps(nm)}).click()");await W(600)
       t=await E("document.querySelector('#rdDryX .panel.dk')?.innerText.split('\\n').filter(Boolean).slice(0,4).join(' | ')");await pg.keyboard.press('Escape');await W();return t
     print('before scale:',await sug())
     await E("document.querySelector('[data-t=map]').click()");await W(500)
@@ -54,7 +54,7 @@ async def main():
     print('after scale:',await sug())
     await E("document.querySelector('[data-t=board]').click()");await W()
     nm=rooms[rid]['name']
-    await E(f"[...document.querySelectorAll('#bTable button.lnk')].find(a=>a.textContent.trim()==={json.dumps(nm)}).click()");await W(600)
+    await E(f"[...document.querySelectorAll('#bTable button.rn')].find(a=>a.textContent.trim()==={json.dumps(nm)}).click()");await W(600)
     print('suggest',await E("document.querySelector('#rdDryX .note')?.innerText.replace(/\\n/g,' | ').slice(0,400)"))
     el=await pg.query_selector('#rdDryX .note')
     if el: await el.screenshot(path='test/eqrec.png')

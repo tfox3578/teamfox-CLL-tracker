@@ -87,7 +87,7 @@ async def main():
     await pg.screenshot(path='test/map2_room.png')
     # room dialog for Unit 309 (includes closet via door)
     await pg.evaluate("document.querySelector('[data-t=board]').click()");await pg.wait_for_timeout(200)
-    await pg.evaluate("[...document.querySelectorAll('#bTable a,#bTable button.lnk')].find(a=>a.textContent.trim()==='Unit 310').click()");await pg.wait_for_timeout(400)
+    await pg.evaluate("[...document.querySelectorAll('#bTable a,#bTable button.rn')].find(a=>a.textContent.trim()==='Unit 310').click()");await pg.wait_for_timeout(400)
     print('room 310 dialog:',await pg.evaluate("document.querySelector('#rdMap')?.innerText.replace(/\\n/g,' ')"))
     await pg.keyboard.press('Escape')
     # Zone B old format
