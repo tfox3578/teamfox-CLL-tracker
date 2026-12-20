@@ -70,28 +70,29 @@ function roomDlg(rid,fromZone){
  <div class="pctbox"><div class="row" style="justify-content:space-between"><span class="big" id="rdPct"></span><label class="row" style="color:var(--ink);font-size:15px"><input type="checkbox" id="rdAuto" ${canW&&isMgr?'':'disabled'}> Auto from checklist</label></div>
  <input type="range" id="rdSl" min="0" max="100" step="5" aria-label="Scope percent complete" ${canW&&isMgr?'':'disabled'}><div class="sm mut" id="rdPctNote"></div></div>
  <div id="rdAsk" class="note" hidden><b>You're not assigned to this room today.</b> Add yourself?<div class="row" style="margin-top:8px"><button type="button" class="pri" id="rdAskYes">Add me and continue</button><button type="button" id="rdAskNo">Continue without adding</button></div></div>
- <div class="rgrid"><div>
- <h3>Scope</h3><div id="rdScope"></div>
+ <div class="rtabs" role="tablist" aria-label="Room sections">${[['scope','Scope'],['dry','Drying'],['photos','Photos'],['notes','Notes']].map(([k,l])=>`<button type="button" role="tab" data-rtab="${k}" aria-selected="${roomTab===k}">${l}<span class="rtc" data-rtc="${k}"></span></button>`).join('')}</div>
+ <div class="rgrid rtabbed" id="rdBody" data-tab="${roomTab}"><div>
+ <div class="rsec" data-rsec="scope"><h3>Scope</h3><div id="rdScope"></div>
  <div class="row mg" style="margin-top:8px"><input id="rdNewS" placeholder="Add a scope item" style="flex:1 1 220px;width:auto"><button type="button" id="rdAddS">Add to scope</button></div>
- <div id="rdMap"></div>
- <h3>Added by crew</h3><div id="rdCrew"></div>
+ </div><div class="rsec" data-rsec="dry"><div id="rdMap"></div></div>
+ <div class="rsec" data-rsec="scope"><h3>Added by crew</h3><div id="rdCrew"></div>
  <div class="row wr" style="margin-top:8px"><input id="rdNewC" placeholder="Extra work done or found" style="flex:1 1 220px;width:auto"><button type="button" id="rdAddC">Add</button></div>
- </div><div>
- <h3>Drying <span id="rdStat"></span></h3>
+ </div></div><div>
+ <div class="rsec" data-rsec="dry"><h3>Drying <span id="rdStat"></span></h3>
  <div class="dry" role="radiogroup" aria-label="Drying status" id="rdDryS">${DRY.map(([k,t])=>`<label data-k="${k}"><input type="radio" name="rdDry" value="${k}" ${canW?'':'disabled'}><span class="k"></span><span>${t}</span></label>`).join('')}</div>
  <div class="sm mut" id="rdDryMeta"></div>
  <button type="button" class="lnk sm wr" id="rdDryClr">Clear drying status</button>
- <h3>Crew in this room today</h3><div id="rdCrew2" class="row"></div>
+ </div><div class="rsec" data-rsec="notes"><h3>Crew in this room today</h3><div id="rdCrew2" class="row"></div>
  <div class="row wr" style="margin-top:8px"><input id="rdCrewN" placeholder="Name" style="flex:1 1 160px;width:auto"><button type="button" id="rdCrewAdd">Add</button><button type="button" id="rdCrewMe">Add me</button></div>
  <div id="rdCrewSug" class="row wr" style="margin-top:6px"></div>
  <h3>Room update for today</h3><div class="row wr"><textarea id="rdNote" placeholder="What was done, what was found" style="flex:1 1 260px;width:auto;min-height:60px"></textarea><button type="button" id="rdSaveNote">Add update</button></div>
  <div id="rdNotes"></div>
  <h3>Open issue</h3><div class="row"><input id="rdIssue" style="flex:1 1 260px;width:auto" placeholder="None" ${canW?'':'disabled'}><button type="button" class="wr" id="rdSaveIss">Save issue</button><span id="rdIssCam"></span></div>
- <div class="row" style="justify-content:space-between;align-items:center"><h3>Photos</h3><span id="rdCam"></span></div><p class="xs mut" style="margin:0 0 6px">Optional. Use the camera buttons on scope items, the open issue and reading points too. Take a photo or pick from the camera roll.</p><div id="rdThumbs" data-phroom="${esc(rid)}"></div>
+ </div><div class="rsec" data-rsec="photos"><div class="row" style="justify-content:space-between;align-items:center"><h3>Photos</h3><span id="rdCam"></span></div><p class="xs mut" style="margin:0 0 6px">Optional. Use the camera buttons on scope items, the open issue and reading points too. Take a photo or pick from the camera roll.</p><div id="rdThumbs" data-phroom="${esc(rid)}"></div></div>
  </div></div>
- <div id="rdDryX"></div>
+ <div class="rsec rtail" data-rsec="dry"><div id="rdDryX"></div></div>
  ${foot('')}`,null,()=>{
-  const r=rOf(rid);if(!r){dlg.close();return}const it=items(r),ap=autoPct(r),p=rPct(r),man=r.pctMode==='manual';{const mb=$('#rdMap');if(mb&&!mb.contains(document.activeElement))mb.innerHTML=roomMapHTML(r)}
+  const r=rOf(rid);if(!r){dlg.close();return}{const c=(k,n)=>{const e=document.querySelector(`[data-rtc="${k}"]`);if(e)e.textContent=n?' '+n:''};c('scope',items(r).length);c('photos',photoDocs.filter(q=>q.roomId===r.id).length+(r.photos||[]).length)}const it=items(r),ap=autoPct(r),p=rPct(r),man=r.pctMode==='manual';{const mb=$('#rdMap');if(mb&&!mb.contains(document.activeElement))mb.innerHTML=roomMapHTML(r)}
   $('#rdPct').textContent=p+'%';$('#rdAuto').checked=!man;
   if(document.activeElement!==$('#rdSl'))$('#rdSl').value=scopePct(r);
   $('#rdPctNote').textContent=man?`Scope set by hand to ${scopePct(r)}%. The checklist says ${ap}%. All Dry adds the last 20%. Tick "Auto from checklist" to go back.`:`Scope ${scopePct(r)}% (${it.filter(i=>i.done).length} of ${it.length} items) counts for 80%. All Dry adds the last 20%${dryStage(r)==='alldry'?' (done)':''}. Drag the slider to set scope by hand.`;
