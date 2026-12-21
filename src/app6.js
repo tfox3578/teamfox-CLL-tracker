@@ -55,7 +55,7 @@ $('#vtag').textContent=`Version ${CHANGES[0].v} · Build ${BUILD}`;
 renderHome();
 (async()=>{
  const t=setTimeout(()=>setStatus('Still connecting… data may not be available yet.'),10000);
- db=await claude.use('db');if(db){offLoad();db=wrapDb(db)}user=await claude.use('user');assets=await claude.use('assets');if(assets){const A=assets;assets={upload:(...a)=>navigator.onLine?A.upload(...a):Promise.reject(new Error('No signal. Photos and schedules need signal. Try again when you\'re back online.'))}}setTimeout(offKick,1500);
+ db=await platformUse('db');if(db){offLoad();db=wrapDb(db)}user=await platformUse('user');assets=await platformUse('assets');if(assets){const A=assets;assets={upload:(...a)=>navigator.onLine?A.upload(...a):Promise.reject(new Error('No signal. Photos and schedules need signal. Try again when you\'re back online.'))}}setTimeout(offKick,1500);
  if(!db){clearTimeout(t);setStatus('Sign in to Claude to use this app.');return}
  if(user){me=await user.me();const c=await user.can('data.write');canW=c!==false;try{isMgr=!!(await user.canEdit())}catch{isMgr=false}}
  if(!canW)tab='stake';

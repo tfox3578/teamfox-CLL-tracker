@@ -197,7 +197,7 @@ const clipLabel=()=>mapClip?(mapClip.kind==='room'?'room ':'sketch of ')+mapClip
 async function mapNewSketch(rooms,doors,photo,gaps){const w={id:mapZ,gw:MGW,gh:MGH,rooms:rooms.map(normShape),doors:doors.map(normDoor),gaps:(gaps||[]),floor:new Uint8Array(Math.ceil(MGW*MGH/8)),ceil:new Uint8Array(Math.ceil(MGW*MGH/8)),photo:photo||''};mapLocal=w;mapUndo=[];mapMode='edit';mapEdit='select';mapShape=w.rooms[0]?.s||'';await mapSave(true);renderMap()}
 async function mapFromPhoto(file){const note=$('#mapAiNote');const say=t=>{if(note)note.textContent=t};
  let photo='';if(assets){try{say('Uploading the photo…');photo=(await assets.upload(file)).id}catch{}}
- let sample=null;try{sample=await claude.use('sample')}catch{}
+ let sample=null;try{sample=await platformUse('sample')}catch{}
  if(!sample){say('Claude can’t read photos here. Starting a blank sketch to draw by hand.');return mapNewSketch([],[],photo)}
  const rs=zRooms(mapZ).map(r=>r.name);say('Claude is reading the floor plan… this can take a minute.');
  try{const out=await sample.json(`You are reading a photo or screenshot of a building floor plan: a fire escape plan, a blueprint, a moisture-mapping app sketch, or a hand drawing on paper. Trace ONLY the rooms and the doorways between them.

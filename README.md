@@ -29,12 +29,26 @@ Right now it runs as a Claude artifact. The plan is to rebuild it on Microsoft A
 | Crew | Field techs | Rooms (checklist, drying, updates, issues, photos), Schedule A uploads, painting affected areas on the map. No zone updates, scope % by hand, day type, sketch changes, Close out, Daily update, Sharing or Setup |
 | Viewer | Stakeholders | Stakeholder View only |
 
+## Run it on your own PC (local mode)
+
+Step 2 of the Azure move. The app talks to one small platform layer for saving data, sign-in, photo storage and downloads (`platformUse()` in `src/app1.js`). Inside Claude that layer is Claude. In `local/` it is `platform/local.js`, which saves everything in your browser (IndexedDB), so the app runs with no Claude and no server. The Azure build will swap in an `azure.js` with the same shape.
+
+```
+git pull
+npx serve local
+```
+
+Open the address it prints (usually http://localhost:3000). The green bar at the top lets you load the sample job, switch between Manager, Crew and Stakeholder, set your name, back up or restore everything to a JSON file, and erase it all. Data stays in that browser until you erase it. Photos and schedules are served at `/_blob/<id>` by `local/sw.js`, so serve the `local` folder itself (not the repo root).
+
+
 ## Layout
 
 ```
 src/         source (head.html = CSS and markup, app1-7.js = logic)
 build.py     joins src/ into index.html, stamps the build code, writes the demo to docs/
 docs/        GitHub Pages demo (built, don't edit)
+local/       local mode build (built, don't edit): run with npx serve local
+platform/    platform layers the app can run on (local.js + sw.js now, Azure later)
 demo/        demo-only banner and role picker
 index.html   built app, ready to publish
 test/        Playwright tests with a mock of the artifact runtime

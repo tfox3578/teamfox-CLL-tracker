@@ -95,7 +95,7 @@ function paperDlg(fid,preset){
 }
 
 /* ---------- export (managers only: lives on the Setup tab) ---------- */
-let dlNs;const dlReady=(async()=>{try{dlNs=await claude.use('downloads')}catch{dlNs=null}return dlNs})();
+let dlNs;const dlReady=(async()=>{try{dlNs=await platformUse('downloads')}catch{dlNs=null}return dlNs})();
 const fileSafe=t=>String(t||'Project').replace(/[^\p{L}\p{N} ._-]+/gu,' ').replace(/\s+/g,' ').trim().slice(0,80)||'Project';
 const csvCell=v=>{let t=v==null?'':String(v);if(/^[=+\-@\t\r]/.test(t))t="'"+t;return /[",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
 function exportRows(){const zl=sortBy(zones),out=[['Zone','Floor','Room','Sq ft','Scope done %','Drying stage','Drying started','Room %','Planned start','Planned finish','Floor affected %','Walls affected %','Ceiling affected %']];

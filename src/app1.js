@@ -1,5 +1,8 @@
 <script>
 {
+/* Platform seam: everything that saves data, signs people in, stores files or downloads goes through platformUse().
+   window.FTPlatform is set by a stand-alone build (platform/local.js now, Azure later); inside Claude it falls back to window.claude. */
+const platformUse=n=>{const p=window.FTPlatform||window.claude;return p&&p.use?p.use(n):Promise.resolve(null)};
 const BUILD='XXXXXX';
 const PREV_BUILD='SZB47T';
 const CHANGES=[
