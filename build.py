@@ -41,11 +41,12 @@ print("Demo written to docs/")
 # which saves to this browser's IndexedDB instead of Claude. Run it with:  npx serve local
 local = ROOT / "local"
 local.mkdir(exist_ok=True)
-page = html.replace("XXXXXX", code).replace("<head>", '<head>\n<script src="local.js"></script>', 1)
+page = html.replace("XXXXXX", code).replace("<head>", '<head>\n<script src="msal-browser.min.js"></script>\n<script src="local.js"></script>', 1)
 page = page.replace("<title>Field Tracker", "<title>Field Tracker (local)", 1)
 (local / "index.html").write_text(page)
 for f in ["local.js", "sw.js"]:
     shutil.copy(ROOT / "platform" / f, local / f)
+shutil.copy(ROOT / "platform" / "vendor" / "msal-browser.min.js", local / "msal-browser.min.js")
 shutil.copy(ROOT / "test" / "data_demo.json", local / "sample.json")
 for f in ["servpro-logo.png", "thumb.png", "icon-32.png", "icon-180.png", "icon-192.png", "icon-512.png", "manifest.json"]:
     shutil.copy(ROOT / f, local / f)

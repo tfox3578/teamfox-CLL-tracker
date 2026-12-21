@@ -17,8 +17,40 @@
   };
   if (q.get('role')) LS.set('ft-role', q.get('role'));
   const role = () => LS.get('ft-role', 'mgr');
-  const myId = () => { let id = LS.get('ft-uid'); if (!id) { id = 'local-' + Math.random().toString(36).slice(2, 10); LS.set('ft-uid', id) } return id };
-  const myName = () => LS.get('ft-name', 'Me');
+  /* ---------- Microsoft sign-in (Entra app "TF Team Fox Field Tracker") ----------
+     Uses MSAL (vendor/msal-browser.min.js). Signed in, the app uses your work account's name and id;
+     signed out, it falls back to the local name box. Data still lives in this browser either way. */
+  const MS = { clientId: '823a8b66-1708-4fad-8846-e6f08679f2d1', tenant: 'ab83f39f-8944-43e1-a3e5-a7307f27e7a1', scopes: ['User.Read', 'Mail.ReadWrite', 'Sites.ReadWrite.All'], origin: 'http://localhost:3000' };
+  let pca = null, acct = null, authErr = '';
+  const authReady = (async () => {
+    if (!window.msal) { authErr = 'Sign-in library did not load.'; return }
+    try {
+      pca = new msal.PublicClientApplication({ auth: { clientId: MS.clientId, authority: 'https://login.microsoftonline.com/' + MS.tenant, redirectUri: location.origin, OIDCOptions: { serverResponseType: 'query' } }, cache: { cacheLocation: 'localStorage' } });
+      await pca.initialize();
+      const r = await pca.handleRedirectPromise();
+      acct = (r && r.account) || pca.getActiveAccount() || pca.getAllAccounts()[0] || null;
+      if (acct) pca.setActiveAccount(acct);
+    } catch (e) { authErr = (e && (e.errorMessage || e.message)) || String(e); console.warn('Microsoft sign-in problem', e) }
+  })();
+  const signIn = () => pca && pca.loginRedirect({ scopes: MS.scopes, prompt: 'select_account' });
+  const signOut = () => pca && acct && pca.logoutRedirect({ account: acct, onRedirectNavigate: () => false }).then(() => location.reload());
+  const token = async scopes => {
+    await authReady; if (!acct) throw new Error('Sign in with Microsoft first.');
+    try { return (await pca.acquireTokenSilent({ account: acct, scopes })).accessToken }
+    catch (e) { if (e instanceof msal.InteractionRequiredAuthError) { await pca.acquireTokenRedirect({ account: acct, scopes }); return new Promise(() => {}) } throw e }
+  };
+  const graph = async (path, opts = {}) => {
+    const t = await token(opts.scopes || ['User.Read']);
+    const r = await fetch('https://graph.microsoft.com/v1.0' + path, { method: opts.method || 'GET', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: opts.body ? JSON.stringify(opts.body) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error((j.error && j.error.message) || ('Microsoft Graph error ' + r.status));
+    return j;
+  };
+  window.FTAuth = { ready: authReady, account: () => acct, signIn, signOut, token, graph };
+
+  const localId = () => { let id = LS.get('ft-uid'); if (!id) { id = 'local-' + Math.random().toString(36).slice(2, 10); LS.set('ft-uid', id) } return id };
+  const myId = () => acct ? acct.localAccountId : localId();
+  const myName = () => acct ? (acct.name || acct.username) : LS.get('ft-name', 'Me');
 
   /* ---------- IndexedDB ---------- */
   let idbP;
@@ -74,10 +106,10 @@
   };
 
   const user = {
-    me: async () => ({ id: myId(), name: myName() }),
+    me: async () => { await authReady; return { id: myId(), name: myName(), email: acct ? acct.username : '' } },
     can: async () => role() !== 'view',
     canEdit: async () => role() === 'mgr',
-    profiles: async ids => Object.fromEntries((ids || []).map(i => [i, { name: i === myId() ? myName() : (LS.get('ft-name:' + i) || 'Someone') }]))
+    profiles: async ids => { await authReady; return Object.fromEntries((ids || []).map(i => [i, { name: i === myId() ? myName() : (LS.get('ft-name:' + i) || 'Someone') }])) }
   };
 
   const assets = {
@@ -100,19 +132,30 @@
   }).catch(e => console.warn('Service worker not registered', e));
 
   /* ---------- Local mode bar: role, name, sample data, backup ---------- */
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const exportAll = async () => { await load(); const out = {}; for (const [p, v] of mem) { const c = parentOf(p); (out[c] = out[c] || {})[p.slice(c.length + 1)] = v } return out };
   const importAll = async data => { for (const c in data) for (const id in data[c]) await write(c + '/' + id, data[c][id]) };
-  addEventListener('DOMContentLoaded', () => {
+  addEventListener('DOMContentLoaded', async () => {
+    await authReady;
     const b = document.createElement('div'); b.id = 'ftLocalBar';
     b.style.cssText = 'background:#00543c;color:#fff;font:600 13px/1.3 Inter,system-ui,sans-serif;padding:7px 12px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center';
     const R = (r, t) => `<a href="?role=${r}${location.hash}" style="color:#fff;${r === role() ? 'text-decoration:underline;font-weight:800' : 'opacity:.8'}">${t}</a>`;
     const btn = (id, t) => `<button id="${id}" type="button" style="font:inherit;background:#fff2;color:#fff;border:1px solid #fff6;border-radius:6px;padding:2px 8px;cursor:pointer">${t}</button>`;
     b.innerHTML = `<span>LOCAL MODE: saved in this browser only</span><span>View as: ${R('mgr', 'Manager')} · ${R('crew', 'Crew')} · ${R('view', 'Stakeholder')}</span>
-      <span>Name: <input id="ftName" value="${myName().replace(/"/g, '&quot;')}" style="font:inherit;color:#111;background:#fff;width:110px;border-radius:6px;border:0;padding:2px 6px"></span>
+      ${acct ? `<span>Signed in: ${esc(acct.name || '')} (${esc(acct.username || '')})</span>${btn('ftDraft', 'Test Outlook draft')}${btn('ftOut', 'Sign out')}` : `${btn('ftIn', 'Sign in with Microsoft')}<span>Name: <input id="ftName" value="${myName().replace(/"/g, '&quot;')}" style="font:inherit;color:#111;background:#fff;width:110px;border-radius:6px;border:0;padding:2px 6px"></span>`}${location.origin !== MS.origin ? `<span style="background:#b42318;padding:2px 6px;border-radius:6px">Sign-in only works at ${MS.origin}</span>` : ''}${authErr ? `<span style="background:#b42318;padding:2px 6px;border-radius:6px">Sign-in: ${esc(authErr.slice(0, 120))}</span>` : ''}
       ${btn('ftSample', 'Load sample job')}${btn('ftExport', 'Backup')}${btn('ftImport', 'Restore')}${btn('ftErase', 'Erase all')}`;
     document.body.prepend(b);
     const $ = s => b.querySelector(s);
-    $('#ftName').addEventListener('change', e => { LS.set('ft-name', e.target.value.trim() || 'Me'); LS.set('ft-name:' + myId(), e.target.value.trim() || 'Me') });
+    $('#ftIn') && ($('#ftIn').onclick = () => signIn());
+    $('#ftOut') && ($('#ftOut').onclick = () => signOut());
+    $('#ftDraft') && ($('#ftDraft').onclick = async e => {
+      const t = e.target; t.disabled = true; t.textContent = 'Creating draft…';
+      try {
+        const m = await graph('/me/messages', { method: 'POST', scopes: ['Mail.ReadWrite'], body: { subject: 'Field Tracker test draft', body: { contentType: 'HTML', content: '<p>This is a test draft from Field Tracker (local mode). It was created in your Drafts folder and was not sent. You can delete it.</p>' } } });
+        t.textContent = 'Draft created ✓'; alert('Done. A draft called "Field Tracker test draft" is in your Outlook Drafts folder. Nothing was sent. You can delete it.' + (m.webLink ? '' : ''));
+      } catch (er) { t.disabled = false; t.textContent = 'Test Outlook draft'; alert('Could not create the draft: ' + er.message) }
+    });
+    $('#ftName') && $('#ftName').addEventListener('change', e => { LS.set('ft-name', e.target.value.trim() || 'Me'); LS.set('ft-name:' + myId(), e.target.value.trim() || 'Me') });
     $('#ftSample').onclick = async () => { const r = await fetch('sample.json'); if (!r.ok) return alert('sample.json is missing'); await importAll(await r.json()); location.hash = 'p-p8lad6ocfqo0wix3gv9h' };
     $('#ftExport').onclick = async () => downloads.save({ filename: 'field-tracker-backup-' + new Date().toISOString().slice(0, 10) + '.json', data: JSON.stringify(await exportAll(), null, 1) });
     $('#ftImport').onclick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json'; i.onchange = async () => { try { await importAll(JSON.parse(await i.files[0].text())); alert('Restored.') } catch (e) { alert('Could not restore: ' + e.message) } }; i.click() };
