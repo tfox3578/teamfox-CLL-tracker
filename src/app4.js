@@ -141,6 +141,6 @@ $('#skBody').addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.ma
 $('#skBody').addEventListener('click',e=>{const mz=e.target.closest('[data-skmz]');if(mz){skMapZ=mz.dataset.skmz;renderStake();return}if(tlFoldClick(e,renderStake))return;const za=e.target.closest('[data-zall]');if(za){const o=za.dataset.zall==='1';$$('#skBody details[data-zf]').forEach(d=>d.open=o);return}
  if(e.target.id==='skPrint'){printPick();return}
  const b=e.target.closest('[data-rep]');if(!b)return;const r=reports.find(x=>x.id===b.dataset.rep);if(r)viewReport(r,true)});
-function renderAll(){if(!P)return;if(!canW&&tab!=='stake')tab='stake';syncTabs();if(tab==='map'&&!P.mapOn){tab='zones';show('zones')}
+function renderAll(){if(!P)return;if(!canW&&tab!=='stake')tab='stake';syncTabs();if(tab==='map'&&!P.mapOn){tab='zones';show('zones')}if(simple()&&tab==='crew')renderCrew();
  if(tab==='zones')renderZones();if(tab==='board'){renderBoard();if(typeof renderEqNote==='function')renderEqNote()}if(tab==='timeline')renderTimeline();if(tab==='activity')renderActivity();if(tab==='paper')renderPaper();if(tab==='share')renderShare();if(tab==='closeout')renderCloseout();if(tab==='stake')renderStake();if(tab==='map')renderMap();if(tab==='dry'&&typeof renderDry==='function')renderDry();
- if(tab==='update'){if(!$('#uDate').value){$('#uDate').value=today();setRecap()}if(!uDirty)updText();else updLinks()}if(tab==='setup'&&!setupDirty)renderSetup();if(tab==='setup'&&typeof renderDrySetup==='function')renderDrySetup();if(live&&dlg.open)live()}
+ if(tab==='update'){if(!$('#uDate').value){$('#uDate').value=today();setRecap()}if(!uDirty)updText();else updLinks()}if(tab==='setup'&&!setupDirty)renderSetup();if(tab==='setup'){renderDrySetup();renderPeople()}if(live&&dlg.open)live()}

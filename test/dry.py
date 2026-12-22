@@ -69,15 +69,5 @@ async def main():
     await sp.add_init_script(f"window.__DATA={json.dumps(d)};window.__ROLE='view';"+mock)
     await sp.goto(f'http://t/#p-{PID}');await sp.wait_for_timeout(700)
     print('stake drying section (no data yet):',await sp.evaluate("!!document.querySelector('[data-sec=drying]')"))
-    # crew
-    cp=await b.new_page(viewport={'width':390,'height':844});await cp.route('**/*',route);cerr=[];cp.on('pageerror',lambda e:cerr.append(str(e)))
-    await cp.add_init_script(f"window.__DATA={json.dumps(d)};window.__ROLE='crew';"+mock)
-    await cp.goto(f'http://t/#p-{PID}');await cp.wait_for_timeout(700)
-    await cp.evaluate("document.querySelector('[data-t=board]').click()");await cp.wait_for_timeout(300)
-    await cp.evaluate("[...document.querySelectorAll('#bTable button.rn')].find(a=>a.textContent.trim()==='Unit 310').click()");await cp.wait_for_timeout(500)
-    print('crew: date picker',await cp.evaluate("!!document.querySelector('#dxDate')"),'| taken-by',await cp.evaluate("!!document.querySelector('#dxTaken')"),'| steppers',await cp.evaluate("document.querySelectorAll('[data-eq]').length"))
-    await cp.evaluate("document.querySelector('[data-eq=am][data-d=\"1\"]').click()");await cp.wait_for_timeout(400)
-    print('crew assign prompt shown:',await cp.evaluate("!document.querySelector('#rdAsk').hidden"))
-    await cp.screenshot(path='test/dry_crew.png',full_page=True)
-    print('crew errs',cerr,await cp.evaluate('__ERR'))
+    # crew view: see crewview.py
 asyncio.run(main())

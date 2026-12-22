@@ -64,7 +64,7 @@ function addRoomsDlg(zid){
 /* room */
 function roomDlg(rid,fromZone){
  const r=rOf(rid);if(!r)return;curRoomId=rid;const z=zOf(r.zoneId);
- const itemRow=i=>{if(i.auto){const st=dryStage(r);return`<div class="item${i.done?' dn':''}"><input type="checkbox" id="ck${esc(i.id)}" disabled ${i.done?'checked':''}><div><label for="ck${esc(i.id)}">${esc(i.text)}</label><div class="meta" style="color:var(--blu)">${i.done?'Checked when drying was set':'Checks itself off when drying is set'}</div></div><span>${camBtn({kind:'scope',rid:r.id,iid:i.id},i.text)}</span></div>`}const canDel=isMgr||(i.crew&&i.by&&i.by===me.id);return`<div class="item${i.done?' dn':''}"><input type="checkbox" id="ck${esc(i.id)}" data-i="${esc(i.id)}" ${i.done?'checked':''} ${canW?'':'disabled'}><div><label for="ck${esc(i.id)}">${esc(i.text)}</label>${i.done?`<div class="meta">Done ${esc(sdate(i.dAt))} by ${who(i.dBy)}</div>`:i.crew?`<div class="meta">Added by ${who(i.by)}</div>`:''}</div><span class="row" style="gap:6px;flex-wrap:nowrap;align-items:center">${camBtn({kind:'scope',rid:r.id,iid:i.id},i.text)}${canDel&&canW?`<button type="button" class="lnk sm" data-del="${esc(i.id)}" aria-label="Remove ${esc(i.text)}">Remove</button>`:''}</span></div>`};
+ const itemRow=i=>{if(i.auto){const st=dryStage(r);return`<div class="item${i.done?' dn':''}"><input type="checkbox" id="ck${esc(i.id)}" disabled ${i.done?'checked':''}><div><label for="ck${esc(i.id)}">${esc(i.text)}</label><div class="meta" style="color:var(--blu)">${i.done?'Checked when drying was set':'Checks itself off when drying is set'}</div></div><span>${camBtn({kind:'scope',rid:r.id,iid:i.id},i.text)}</span></div>`}const canDel=lead()||(i.crew&&i.by&&i.by===me.id);return`<div class="item${i.done?' dn':''}"><input type="checkbox" id="ck${esc(i.id)}" data-i="${esc(i.id)}" ${i.done?'checked':''} ${canW?'':'disabled'}><div><label for="ck${esc(i.id)}">${esc(i.text)}</label>${i.done?`<div class="meta">Done ${esc(sdate(i.dAt))} by ${who(i.dBy)}</div>`:i.crew?`<div class="meta">Added by ${who(i.by)}</div>`:''}</div><span class="row" style="gap:6px;flex-wrap:nowrap;align-items:center">${camBtn({kind:'scope',rid:r.id,iid:i.id},i.text)}${canDel&&canW?`<button type="button" class="lnk sm" data-del="${esc(i.id)}" aria-label="Remove ${esc(i.text)}">Remove</button>`:''}</span></div>`};
  openDlg(`${fromZone?`<button type="button" class="lnk" id="rdBack">‹ ${esc(z?.name||'Zone')}</button>`:''}
  <div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(r.name)}</h2><button type="button" class="lnk mg" id="rdEdit">Rename / details</button></div><div class="sm mut">${esc(z?.name||'')}${r.sqft?' · '+num(r.sqft).toLocaleString()+' sq ft':''}</div>
  <div class="pctbox"><div class="row" style="justify-content:space-between"><span class="big" id="rdPct"></span><label class="row" style="color:var(--ink);font-size:15px"><input type="checkbox" id="rdAuto" ${canW&&isMgr?'':'disabled'}> Auto from checklist</label></div>
@@ -73,7 +73,7 @@ function roomDlg(rid,fromZone){
  <div class="rtabs" role="tablist" aria-label="Room sections">${[['scope','Scope'],['dry','Drying'],['photos','Photos'],['notes','Notes']].map(([k,l])=>`<button type="button" role="tab" data-rtab="${k}" aria-selected="${roomTab===k}">${l}<span class="rtc" data-rtc="${k}"></span></button>`).join('')}</div>
  <div class="rgrid rtabbed" id="rdBody" data-tab="${roomTab}"><div>
  <div class="rsec" data-rsec="scope"><h3>Scope</h3><div id="rdScope"></div>
- <div class="row mg" style="margin-top:8px"><input id="rdNewS" placeholder="Add a scope item" style="flex:1 1 220px;width:auto"><button type="button" id="rdAddS">Add to scope</button></div>
+ <div class="row ld" style="margin-top:8px"><input id="rdNewS" placeholder="Add a scope item" style="flex:1 1 220px;width:auto"><button type="button" id="rdAddS">Add to scope</button></div>
  </div><div class="rsec" data-rsec="dry"><div id="rdMap"></div></div>
  <div class="rsec" data-rsec="scope"><h3>Added by crew</h3><div id="rdCrew"></div>
  <div class="row wr" style="margin-top:8px"><input id="rdNewC" placeholder="Extra work done or found" style="flex:1 1 220px;width:auto"><button type="button" id="rdAddC">Add</button></div>
@@ -109,8 +109,8 @@ function roomDlg(rid,fromZone){
   $('#rdDryClr').hidden=!ds||!canW;
   const rc=roomCrew(today(),rid),have=new Set(rc.map(ckey));
   $('#rdCrew2').innerHTML=rc.map(c=>`<span class="chip" style="font-size:14px;padding:4px 4px 4px 10px">${c.uid?who(c.uid):esc(c.name)}${canW?`<button type="button" class="lnk" data-rm="${esc(c.k)}" aria-label="Remove" style="min-height:24px;padding:0 6px">✕</button>`:''}</span>`).join('')||'<span class="sm mut">No crew assigned yet today.</span>';
-  const sug=crewOf(today(),null).filter(c=>!have.has(ckey(c)));
-  $('#rdCrewSug').innerHTML=sug.length?'<span class="sm mut">On site today, tap to add:</span>'+sug.map(c=>`<button type="button" class="lnk" data-sug="${esc(c.uid?'u:'+c.uid:'n:'+c.name)}">+ ${c.uid?who(c.uid):esc(c.name)}</button>`).join(''):'';
+  const site=crewOf(today(),null),onSite=new Set(site.map(ckey));const sug=site.filter(c=>!have.has(ckey(c)));const team=lead()?Object.keys(ppl.roles).filter(u=>ppl.roles[u]&&!have.has('u:'+u)&&!onSite.has('u:'+u)):[];
+  $('#rdCrewSug').innerHTML=sug.length?'<span class="sm mut">On site today, tap to add:</span>'+sug.map(c=>`<button type="button" class="lnk" data-sug="${esc(c.uid?'u:'+c.uid:'n:'+c.name)}">+ ${c.uid?who(c.uid):esc(c.name)}</button>`).join(''):'';if(team.length)$('#rdCrewSug').innerHTML+=`<span class="sm mut">From your People list:</span>`+team.map(u=>`<button type="button" class="lnk" data-sug="u:${esc(u)}">+ ${who(u)}</button>`).join('');
   names(dF);if(typeof dryRoomRender==='function')dryRoomRender(rid);
  });
  if(typeof dryOpen!=='undefined')dryOpen[rid]={date:today(),taken:dryOpen[rid]?.taken};
@@ -140,7 +140,7 @@ function roomDlg(rid,fromZone){
    logAct(zOf(rr.zoneId),rr,'crew','Crew assigned: '+label)}catch(er){err(er)}};
  let okRoom=false,pend=null;
  const assigned=()=>!me.id||roomCrew(today(),rid).some(c=>c.uid===me.id);
- const guard=fn=>{if(isMgr||okRoom||assigned())return fn();pend=fn;$('#rdAsk').hidden=false;$('#rdAsk').scrollIntoView({block:'nearest'})};
+ const guard=fn=>{if(lead()||okRoom||assigned())return fn();pend=fn;$('#rdAsk').hidden=false;$('#rdAsk').scrollIntoView({block:'nearest'})};
  $('#rdAskYes').addEventListener('click',async()=>{okRoom=true;$('#rdAsk').hidden=true;let nm='';try{nm=(await user.profiles([me.id]))[me.id]?.name||''}catch{}await crewAdd({uid:me.id},nm||'me');const f=pend;pend=null;if(f)f()});
  $('#rdAskNo').addEventListener('click',()=>{okRoom=true;$('#rdAsk').hidden=true;const f=pend;pend=null;if(f)f()});
  if(typeof dryRoomBind==='function')dryRoomBind(rid,guard);

@@ -291,9 +291,62 @@ header h1{flex:none}header .jobsw select{flex:none;min-width:160px;width:auto}
 body.viewer nav.tabs{display:none!important}body.viewer main{padding-bottom:64px}
 nav.tabs button[hidden],#moreBtn[hidden],.moreW:has(#moreBtn[hidden]){display:none!important}
 .btab button.rn{background:none;border:0;padding:0;min-height:32px;font-weight:600;color:var(--ink);text-decoration:none;text-align:left}.btab button.rn:hover{color:var(--grn2);text-decoration:underline}.btab button.rn.z{font-weight:700}
+/* ---------- simple crew view ---------- */
+#cnav{display:none}#cvPrev{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 16px;background:#fff1e7;color:#5c2204;font-size:14px}#cvPrev[hidden]{display:none}#cvPrev button{min-height:36px;background:#fff;color:#5c2204;border-color:#c4520f}
+body.simple{--bg:light-dark(#f4f6f5,#0e1412);--cc:light-dark(#fff,#18211d);--cl:light-dark(#dfe4e1,#2b3632);--ci:light-dark(#aab5b0,#4a5852)}
+body.simple dialog{--bg:light-dark(#fff,#0e1412)}
+body.simple header h1,body.simple .hdiv,body.simple #projAddr,body.simple #vtag,body.simple #newBtn,body.cvsub header{display:none!important}
+body.simple main{padding-top:20px;padding-bottom:110px}body.simple.cvsub main{padding-top:0}
+body.simple header .hdr{display:flex;flex-wrap:nowrap;align-items:center;gap:10px;padding-block:10px}body.simple header .jobsw{flex:0 1 auto;margin-left:auto}body.simple header .hsp,body.simple header .tf,body.simple #status.live{display:none}body.simple header .jobsw select{max-width:100%;width:auto}
+#v-crew label{color:var(--ink)}#v-crew .cvtk.dn label{color:var(--mut)}#v-crew h3 label{font:inherit}.pplt b{overflow-wrap:anywhere}
+body.simple #cnav:not([hidden]){display:grid;grid-template-columns:1fr 1fr;position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--cc);border-top:1px solid var(--cl);padding-bottom:env(safe-area-inset-bottom)}
+#cnav button{min-height:68px;border:0;border-top:3px solid transparent;border-radius:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:15px;font-weight:600;color:var(--mut)}
+#cnav button[aria-current=true]{color:var(--grn2);border-top-color:var(--org);font-weight:700}
+#v-crew{max-width:640px;margin:0 auto}
+.cvb,.cvb0{display:flex;flex-direction:column;gap:14px}.cvb0:empty{display:none}
+.cvh1{font-size:30px;margin:0 0 4px;line-height:1.1}
+#v-crew button{min-height:48px}
+.cvp{background:var(--cc);border:1px solid var(--cl);border-radius:16px;padding:14px 16px;margin:0}.cvp h3{margin:0;font-size:20px;line-height:1.2}.cvp h3 .mut{font:400 15px Inter,sans-serif}
+.cvp.bad{color:var(--bad);font-weight:600}
+.cvc{display:flex;align-items:center;gap:14px;padding:14px;background:var(--cc);border:1px solid var(--cl);border-radius:16px;text-align:left;width:100%;font-weight:400}
+.cvc>svg{flex:none;color:var(--mut)}
+.cvt{width:68px;height:68px;flex:none;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center}.cvt b{font:700 28px/1 Archivo,sans-serif}.cvt i{font-style:normal;font-size:13px;font-weight:600;margin-top:3px}
+.cvt.todo{background:light-dark(#fff1e7,#3a2212);color:var(--orgt)}.cvt.due{background:light-dark(#e7f0fa,#0c2a44);color:light-dark(#134a80,#8cc2f5)}.cvt.bad{background:light-dark(#fdecec,#3a1414);color:light-dark(#9c1f18,#ff8f8f)}.cvt.ok{background:light-dark(#e3f3e8,#12301f);color:light-dark(#00543c,#6fd3a8)}
+.cvx{flex:1;display:flex;flex-direction:column;min-width:0;text-align:left;font-size:15px}.cvx>b{font:700 21px/1.2 Archivo,sans-serif}.cvs{font-weight:600;font-size:15px;overflow-wrap:anywhere}
+.cvs.todo{color:var(--orgt)}.cvs.due{color:light-dark(#134a80,#8cc2f5)}.cvs.ok{color:light-dark(#00543c,#6fd3a8)}.cvs.bad{color:light-dark(#9c1f18,#ff8f8f)}
+#v-crew .cvo{min-height:60px;border-radius:16px;border:1px solid var(--grn2);background:var(--cc);color:var(--grn2);font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;gap:10px;width:100%}
+.cvtwo{display:flex;gap:12px}
+.cvhd{position:sticky;top:0;z-index:5;background:#333F48;color:#fff;display:flex;align-items:center;gap:8px;padding:10px 16px 12px 8px;margin:0 calc(50% - 50vw) 14px}
+.cvhd>div{flex:1;min-width:0}.cvhd h2{font-size:26px;margin:0;line-height:1.15;overflow-wrap:anywhere}.cvhd span{font-size:15px;color:#d6dde0}
+.cvhd button{border:0;background:none;color:#fff;padding:0;width:48px;flex:none}.cvhd .cvm{width:auto;padding:0 14px;border:1px solid #7d8a92;border-radius:10px;font-size:15px}
+.cvf{display:flex;align-items:center;gap:10px;min-height:56px;padding:0 14px;border:1px solid var(--ci);border-radius:14px;background:var(--cc);margin:0}.cvf input{border:0;background:none;font-size:18px;outline:none}.cvf:focus-within{outline:3px solid var(--org);outline-offset:2px}.cvf svg{flex:none}
+.cvl{display:flex;align-items:center;gap:12px;min-height:72px;border-top:1px solid var(--cl)}.cvl:first-of-type{margin-top:8px}
+.cvn{flex:1;border:0;background:none;padding:8px 0;text-align:left;display:flex;flex-direction:column;font-weight:400;font-size:15px}.cvn b{font-size:18px}
+.cvbt{border:1px solid var(--grn2);background:var(--cc);color:var(--grn2);border-radius:12px;font-weight:700;padding:0 18px;flex:none}.cvbt.on{background:var(--grn);color:#fff}
+.cvrow{display:flex;align-items:center;gap:12px}
+.cvtk{display:flex;align-items:center;gap:10px;border-top:1px solid var(--cl)}.cvtk label{flex:1;display:flex;align-items:center;gap:14px;min-height:64px;margin:0;font-size:17px;font-weight:500;cursor:pointer}.cvtk input{width:30px;height:30px}.cvtk small,.cvpt small{display:block;font-size:14px;font-weight:400;color:var(--mut)}.cvtk.dn label{color:var(--mut)}
+#v-crew .phbtn{min-height:48px;min-width:52px;justify-content:center;border-radius:12px;background:var(--cc);color:var(--grn2);gap:6px;flex:none}#v-crew .phbtn svg{width:24px;height:24px}#v-crew .phbtn span{font-size:15px;color:var(--grn2)}
+.cvx1{border:0;background:none;color:var(--grn2);text-decoration:underline;padding:0 4px;font-size:14px}
+.cvadd{padding:12px 0;border-top:1px solid var(--cl)}.cvadd input{flex:1;font-size:17px}
+#v-crew .cvp input:not([type=checkbox]),#v-crew .cvp textarea{min-height:50px;border-color:var(--ci);border-radius:12px;background:var(--cc)}#v-crew .cvp textarea{min-height:84px;margin:10px 0;font-size:17px}
+.cvfold{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;border-top:1px solid var(--cl);border-radius:0;background:none;color:var(--grn2);padding:0;min-height:52px}
+.cveq{display:flex;align-items:center;min-height:66px;border-top:1px solid var(--cl)}.cvp h3+.cveq{margin-top:8px}.cveq span{flex:1;font-size:17px;font-weight:500}.cveq b{width:52px;text-align:center;font:700 24px/1 Archivo,sans-serif}#v-crew .cveq button{width:50px;min-height:50px;padding:0;border-radius:12px;border-color:var(--ci);background:var(--cc);font-size:26px;line-height:1}
+.cvth{display:grid;grid-template-columns:1fr 92px 92px;gap:8px;align-items:center;margin:8px 0 12px;font-weight:500}.cvth small{font-size:14px;font-weight:400;color:var(--mut);text-align:center}
+.cvpt{display:grid;grid-template-columns:34px 1fr 92px;gap:10px;align-items:center;border-top:1px solid var(--cl);padding:12px 0;font-weight:500}.cvpt .pn{width:34px;height:34px;border-radius:99px;font-size:16px}
+#v-crew .cvth input,#v-crew .cvpt input{text-align:center;font-size:19px;padding:4px}
+#v-crew .cvbig{width:100%;min-height:58px;border-radius:14px;font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;gap:12px;background:var(--cc);color:var(--ink)}#v-crew .cvbig.org{background:#c4520f;border-color:#c4520f;color:#fff}#v-crew .cvbig.grn{background:#00543c;border-color:#00543c;color:#fff}
+#cvRd>[data-skipo]{width:100%;border:0;background:none;color:var(--grn2);text-decoration:underline}
+.cvask{display:flex;flex-direction:column;gap:10px}.cvbad{background:light-dark(#fdecec,#3a1414);border-color:light-dark(#e9b9b5,#6b2a2a);color:light-dark(#9c1f18,#ffb3b3)}.cvbad .cvrow+.cvrow{margin-top:10px}
+.cvk{flex:1;display:flex;align-items:center;gap:12px;min-height:48px;margin:0;font-weight:500}.cvk input{width:28px;height:28px;accent-color:#b3261e}
+.cvnt{margin:10px 0 0;font-size:15px}
+.cvph{position:sticky;bottom:69px;background:var(--cc);border-top:1px solid var(--cl);padding:10px 16px;margin:14px calc(50% - 50vw) 0;text-align:center;font-size:14px;overflow-wrap:anywhere;z-index:4}.cvph .cvbig{max-width:608px;margin:0 auto 4px}.cvph:empty{display:none}
+.cvls{padding:4px 16px}.cvdr{display:flex;align-items:center;gap:14px;min-height:72px;width:100%;border:0;border-top:1px solid var(--cl);border-radius:0;background:none;padding:8px 0;font-weight:400}.cvdr:first-child{border-top:0}.cvdr>svg{flex:none}.cvdr .cvx>b{font:700 17px/1.3 Inter,sans-serif}.cvdr u{font-weight:700;color:var(--grn2)}
+.pplr{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(130px,auto);gap:8px 12px;align-items:center;border-top:1px solid var(--line);padding:10px 0}.pplr label{margin:0}.pplr select{min-height:38px;padding:4px 8px;font-size:14px}.pplt{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pplh{margin:6px 6px 0 0}
+@media(max-width:640px){.pplr{grid-template-columns:minmax(0,1fr)}.pplr .seg{display:flex}.pplr .seg button{flex:1}}
 </style>
 </head>
 <body>
+<div id="cvPrev" hidden><span><b></b> This is a preview, but anything you save is real.</span><button type="button" id="cvPrevX">Back to manager view</button></div>
 <header><div class="wrap hdr">
  <div class="hl"><img src="servpro-logo.png" alt="SERVPRO" width="104" height="22"><span class="tf">Team Fox</span></div>
  <span class="hdiv" aria-hidden="true"></span>
@@ -325,7 +378,13 @@ nav.tabs button[hidden],#moreBtn[hidden],.moreW:has(#moreBtn[hidden]){display:no
  <button data-t="update" class="tm mgt qa pri"><svg class="ti" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6l8.5 7 8.5-7"/></svg><span>Daily update</span></button>
 </div></nav>
 
+<nav id="cnav" aria-label="Main" hidden>
+ <button type="button" data-cv="rooms"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h11v17M3 21h18M16 8h3v13M12.5 12.5v.5"/></svg>My rooms</button>
+ <button type="button" data-cv="done"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>Done for today</button>
+</nav>
+
 <main class="wrap">
+<section id="v-crew" hidden></section>
 <div id="ro" class="note" hidden>You're viewing this project. Ask to be added as a Contributor to update rooms.</div>
 
 <section id="v-home">
@@ -427,6 +486,7 @@ nav.tabs button[hidden],#moreBtn[hidden],.moreW:has(#moreBtn[hidden]){display:no
  <h2>Project setup</h2>
  <form id="setupForm"></form>
  <div id="dryxSetup"></div>
+ <div id="pplSetup"></div>
  <div class="panel" id="exportBox" style="margin-top:16px">
   <h3 style="margin-top:0">Export this job</h3>
   <p class="sm mut" style="margin:4px 0 10px">Save a copy of this project to your device. The full backup keeps everything (zones, rooms, schedules, sign-ins, activity, narratives, reports, documents and the map) and can be used to restore the job or move it to Azure. The rooms table opens in Excel.</p>

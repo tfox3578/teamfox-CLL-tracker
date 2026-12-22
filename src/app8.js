@@ -113,7 +113,7 @@ function dryRoomHTML(rid){if(!dryAny())return'';const r=rOf(rid);if(!r)return'';
   ${ex.map(x=>thBox('DEHU EXHAUST · '+esc(x.label.toUpperCase()),'exh.'+x.k,{t:val('exh.'+x.k+'.t'),rh:val('exh.'+x.k+'.rh')},'')).join('')}</div></div>`;
   const ps=ptsOf(rid);const cnt=roomPtCounts(rid,d);
   h+=`<div class="panel dk" style="grid-column:1/-1"><div class="row" style="justify-content:space-between"><h3>Moisture readings · ${d===today()?'today':esc(sd(d))}</h3><span class="chip">${cnt.dry} of ${cnt.open} points dry${cnt.gone?` · ${cnt.gone} cut out`:''}</span></div>
-  ${isMgr&&canW?`<div class="row wr" style="margin-top:8px;gap:12px"><label style="margin:0">Readings for<input type="date" id="dxDate" value="${esc(d)}" max="${today()}" style="width:auto"></label><label style="margin:0">Taken by<select id="dxTaken" style="width:auto"></select></label></div>`:canW?`<div class="row wr" style="margin-top:8px"><label style="margin:0">Taken by<select id="dxTaken" style="width:auto"></select></label></div>`:''}
+  ${lead()&&canW?`<div class="row wr" style="margin-top:8px;gap:12px"><label style="margin:0">Readings for<input type="date" id="dxDate" value="${esc(d)}" max="${today()}" style="width:auto"></label><label style="margin:0">Taken by<select id="dxTaken" style="width:auto"></select></label></div>`:canW?`<div class="row wr" style="margin-top:8px"><label style="margin:0">Taken by<select id="dxTaken" style="width:auto"></select></label></div>`:''}
   <div class="mps">${ps.map(p=>ptCard(p,d,dr,rd)).join('')||'<p class="sm mut">No reading points yet. Add one for each spot you check.</p>'}</div>
   ${st.add?addPtForm(r,st):''}${st.place&&!st.add?placeForm(r,st.place):''}
   ${canW?`<div class="row" style="margin-top:10px;justify-content:space-between"><button type="button" id="dxAdd" ${st.add?'hidden':''}>+ Add reading point</button><span class="row" style="gap:8px">${!realRead(d,key)&&!skipOf(d,key)?skipBtn('r',rid,d):''}<button type="button" class="pri" id="dxSave">Save ${d===today()?'today’s':esc(sd(d))+'’s'} readings</button></span></div>`:''}${skipNote(d,key,true)}
@@ -153,7 +153,7 @@ function dryRoomBind(rid,guard){const box=$('#rdDryX');if(!box)return;const err=
   if(t.id==='dxRef'){st().ref=t.value;const g=$('#dxGoal');if(g&&(!g.value||g.dataset.auto)){g.value=t.value;g.dataset.auto=1;st().goal=t.value}}
   if(t.id==='dxGoal'){st().goal=t.value;delete t.dataset.auto}if(t.id==='dxFirst')st().first=t.value;
   if(t.dataset.cf==='ref'){const g=t.closest('.panel').querySelector('[data-cf="goal"]');if(g&&(!g.value||g.dataset.auto)){g.value=t.value;g.dataset.auto=1}}if(t.dataset.cf==='goal')delete t.dataset.auto});
- box.addEventListener('change',e=>{const t=e.target;if(t.id==='dxDate'){if(!isMgr)return;const v=okDate(t.value)&&t.value<=today()?t.value:today();st().date=v;dryDraft[rid]={};dryRoomRender(rid,true)}
+ box.addEventListener('change',e=>{const t=e.target;if(t.id==='dxDate'){if(!lead())return;const v=okDate(t.value)&&t.value<=today()?t.value:today();st().date=v;dryDraft[rid]={};dryRoomRender(rid,true)}
   if(t.id==='dxTaken')st().taken=t.value;if(t.id==='dxMat')st().mat=t.value;if(t.id==='dxMeter')st().meter=t.value});
  box.addEventListener('click',e=>{const b=e.target.closest('button');const svg=e.target.closest('#dxSk svg');
   const svg2=e.target.closest('#dxSk2 svg');if(svg2&&!b){const id=st().place;const pt=svg2.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg2.getScreenCTM().inverse());guard(async()=>{try{await db.doc(`projects/${pid}/points/${id}`).update({x:Math.round(q.x/MCELL*2)/2,y:Math.round(q.y/MCELL*2)/2});st().place=null;dryRoomRender(rid,true)}catch(er){$('#dxPlaceMsg').textContent='Could not save: '+(er?.message||er)}});return}
@@ -193,9 +193,9 @@ function dryRoomBind(rid,guard){const box=$('#rdDryX');if(!box)return;const err=
    dryDraft[rid]={};msg('');dryRoomRender(rid,true);setTimeout(()=>dryRoomRender(rid,true),250);
    setTimeout(()=>{const cnt=roomPtCounts(rid,d);const rr=rOf(rid);if(cnt.open>0&&cnt.dry===cnt.open&&dryStage(rr)!=='alldry'&&canW){const el=$('#dxAllDry');if(el)el.innerHTML=`<div class="note" style="margin-top:8px"><b>Every reading point is dry.</b> Mark ${esc(rr.name)} All Dry?<div class="row" style="margin-top:6px"><button type="button" class="pri" id="dxMarkDry">Mark All Dry</button></div></div>`}},300)}catch(er){err(er)}}
 }
-async function eqChange(key,zid,rid,tid,delta,d){d=okDate(d)?d:today();const t=eqTypes().find(x=>x.id===tid);if(!t)return;if(delta<0&&running(key,tid,d)<=0)return;const nm=await myName();
+async function eqChange(key,zid,rid,tid,delta,d){d=okDate(d)?d:today();const t=eqTypes().find(x=>x.id===tid);if(!t)return;if(delta<0&&running(key,tid,d)<=0)return;const nm=await myName();const tot0=rid?roomEq(rid):0;
  try{await db.collection(`projects/${pid}/equip`).add({key,zoneId:zid||null,roomId:rid||null,type:tid,delta,date:d,at:Date.now(),by:me.id||null,byName:nm});
-  logAct(zOf(zid),rid?rOf(rid):null,'equip',`${delta>0?'Placed':'Removed'} ${Math.abs(delta)} ${t.name}${d!==today()?' on '+sd(d):''}`)}catch(e){msg('Could not save: '+(e?.message||e?.code||e))}}
+  logAct(zOf(zid),rid?rOf(rid):null,'equip',`${delta>0?'Placed':'Removed'} ${Math.abs(delta)} ${t.name}${d!==today()?' on '+sd(d):''}`);if(rid&&!isMgr&&d===today())await autoDry(rid,tot0,delta)}catch(e){if(tab==='crew'&&!dlg.open)throw e;msg('Could not save: '+(e?.message||e?.code||e))}}
 
 /* ---------- zone: zone equipment, desiccant outlet, HVAC ---------- */
 function zonePanelHTML(zid,d,full){const z=zOf(zid);if(!z||!dryAny())return'';const key=zKey(zid);const rd=readOf(d,key);const dr=dryDraft[key]||(dryDraft[key]={});const val=p=>{const dv=getPath(dr,p);return dv!==undefined?dv:getPath(rd,p)};

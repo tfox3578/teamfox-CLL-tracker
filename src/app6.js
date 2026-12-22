@@ -4,11 +4,11 @@ function stopSubs(){subs.forEach(u=>{try{u()}catch{}});subs=[]}
 function openProject(id){
  stopSubs();maps=[];mapLocal=null;mapZ='';mapUndo=[];mapShape='';mapMode='paint';pid=id;P=projects.find(p=>p.id===id)||null;equipEv=[];points=[];reads=[];photoDocs=[];mapVers=[];dryJobDate='';zones=[];rooms=[];acts=[];forms=[];signins=[];docs=[];narrs=[];reports=[];repWeek='';repDirty=false;actMore=0;setupDirty=uDirty=narrDirty=shDirty=false;renderSel();
  if(!P){renderHome();return}
- if(!canW)tab='stake';show(tab);renderAll();
+ sigPid='';cv.pg='rooms';cv.added=new Set();applyRole();if(!canW)tab='stake';show(tab);renderAll();
  const fail=w=>e=>setStatus(w+' unavailable ('+(e?.code||e)+')');
  offClear('projects');const sub=(c,set,w)=>subs.push(db.collection(`projects/${id}/${c}`).onSnapshot(s=>{offSub(`projects/${id}/${c}`,s.docs.map(d=>({id:d.id,...d.data()})),set);renderAll()},fail(w)));
  sub('zones',v=>zones=v,'Zones');sub('rooms',v=>rooms=v,'Rooms');
- sub('forms',v=>forms=v.sort((x,y)=>num(y.at)-num(x.at)),'Schedules');sub('signins',v=>signins=v,'Sign-ins');
+ sub('forms',v=>forms=v.sort((x,y)=>num(y.at)-num(x.at)),'Schedules');sub('signins',v=>{signins=v;sigPid=id},'Sign-ins');
  sub('activity',v=>acts=v.sort((x,y)=>num(y.at)-num(x.at)),'Activity');sub('equip',v=>equipEv=v,'Equipment');sub('points',v=>points=v,'Reading points');sub('reads',v=>reads=v,'Readings');sub('docs',v=>docs=v,'Documents');sub('narr',v=>narrs=v,'Narrative');sub('reports',v=>reports=v,'Reports');sub('photos',v=>photoDocs=v,'Photos');sub('mapver',v=>mapVers=v,'Sketch versions');sub('maps',v=>{maps=v;if(mapLocal&&!mapDrag&&!mapSaveT)mapLocal=null},'Map');
 }
 function route(){const h=location.hash.slice(1);if(h.startsWith('p-')){const id=h.slice(2);if(id!==pid||!subs.length)openProject(id);else{show(tab);renderAll()}}else{stopSubs();pid='';P=null;renderSel();renderHome()}}
@@ -57,7 +57,8 @@ renderHome();
  const t=setTimeout(()=>setStatus('Still connecting… data may not be available yet.'),10000);
  db=await platformUse('db');if(db){offLoad();db=wrapDb(db)}user=await platformUse('user');assets=await platformUse('assets');if(assets){const A=assets;assets={upload:(...a)=>navigator.onLine?A.upload(...a):Promise.reject(new Error('No signal. Photos and schedules need signal. Try again when you\'re back online.'))}}setTimeout(offKick,1500);
  if(!db){clearTimeout(t);setStatus('Sign in to Claude to use this app.');return}
- if(user){me=await user.me();const c=await user.can('data.write');canW=c!==false;try{isMgr=!!(await user.canEdit())}catch{isMgr=false}}
+ if(user){me=await user.me();const c=await user.can('data.write');canW=c!==false;try{canEditApp=!!(await user.canEdit())}catch{canEditApp=false}}
+ if(canW){applyRole();pplSub()}
  if(!canW)tab='stake';
  db.collection('projects').onSnapshot(s=>{clearTimeout(t);setStatus(s.metadata.fromCache?'Syncing…':(!canW?'View only':isMgr?'Live · manager':'Live'));
   offSub('projects',s.docs.map(d=>({id:d.id,...d.data()})),v=>{projects=v.sort((a,b)=>(!!a.closed-!!b.closed)||(b.created||0)-(a.created||0));if(pid){const np=projects.find(p=>p.id===pid);if(np)P=np}});
