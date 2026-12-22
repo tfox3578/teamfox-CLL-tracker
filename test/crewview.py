@@ -65,9 +65,8 @@ async def main():
   await pg.fill('#cvQ',x);await W(200);ok('look up a room',await pg.locator('#cvList .cvl').count()==1)
   await pg.click('#cvList [data-cvadd]');await W();ok('Add me',any(e.get('uid')=='u_t' for e in (await D())[B+'/signins'][f'{iso(0)}_{R[x]}']['crew'].values()) and 'Added' in await tx('#cvList'))
   await pg.click('[data-cvback]');await W();ok('now in My rooms',await pg.locator('.cvc').count()==4)
-  await pg.click('#cnav [data-cv=done]');await W();await shot('done');t=await tx('#v-crew');ok('Done page lists what is left','Schedule A' in t and 'left before you go' in t)
-  await pg.click('[data-cvsch]');await W();ok('Schedule A upload opens',await pg.is_visible('#pfCam >> xpath=..'));await pg.keyboard.press('Escape');await W()
-  await pg.click('[data-cvoff]');await W();q=[v for v in (await D())[B+'/activity'].values() if v['kind']=='dayend'];ok('done for today logged with what is open',len(q)==1 and 'Schedule A not sent' in q[0]['open'])
+  await pg.click('#cnav [data-cv=done]');await W();await shot('done');t=await tx('#v-crew');ok('crew see no work order upload','Schedule A' not in t and 'left before you go' in t)
+  await pg.click('[data-cvoff]');await W();q=[v for v in (await D())[B+'/activity'].values() if v['kind']=='dayend'];ok('done for today logged with what is open',len(q)==1 and q[0]['open'] and not any('Schedule' in o for o in q[0]['open']))
   for v in ('setup','board','map','dry','share'):
     await pg.evaluate(f"document.querySelector('#tabs [data-t={v}]').click()");await W(80);ok(f'crew cannot reach {v}',await pg.is_visible('#v-crew') and not await pg.is_visible('#v-'+v))
   ok('no sideways scroll',await pg.evaluate('document.documentElement.scrollWidth<=innerWidth'));ok('no errors',not await pg.evaluate('__ERR'));print(await pg.evaluate('__ERR'))
@@ -80,6 +79,10 @@ async def main():
   await pg.click('[data-rtab=notes]');await W();ok('assign from the People list','Casey Lane' in await tx('#rdCrewSug'));await pg.click('[data-sug="u:u_new"]');await W();ok('assigned by sign-in',any(e.get('uid')=='u_new' for e in (await D())[B+'/signins'][f'{iso(0)}_{R[a]}']['crew'].values()))
   await pg.click('[data-rtab=dry]');await W();ok('chief can add points and pick earlier days',await pg.is_visible('#dxAdd') and await pg.is_visible('#dxDate'));await pg.keyboard.press('Escape');await W()
   await pg.click('[data-cvback]');await pg.click('[data-cvt=dry]');await W();ok('chief Drying tab',await pg.is_visible('#v-dry'));await pg.click('#cnav [data-cv=rooms]');await W();ok('back to My rooms',await pg.is_visible('#v-crew'));print(await pg.evaluate('__ERR'))
+  await pg.click('#cnav [data-cv=done]');await W();ok('chief can send Schedule A','Schedule A' in await tx('#v-crew'));await pg.click('[data-cvsch]');await W();ok('upload opens',await pg.is_visible('#pfT'));await pg.keyboard.press('Escape');await W()
+  await pg.click('#cnav [data-cv=rooms]');await W();await room(b);await W();await pg.locator('#cvMap').scroll_into_view_if_needed();await shot('chief_map');ok('room shows its moisture map',await pg.locator('#cvMap .cvmp svg').count()==1)
+  await pg.click('[data-cvmap]');await W(500);await shot('map_open');ok('opens on that room',await pg.is_visible('#v-map') and f'Back to {b}' in await tx('#cvBar') and await pg.evaluate("document.querySelector('#mapRoomPick').selectedOptions[0].textContent")==b)
+  await pg.click('#cvBarB');await W();ok('back to the room',b in await tx('.cvhd'));print(await pg.evaluate('__ERR'))
   # per-job override
   pg=await page(br,'crew',{'roles':{'u_t':'crew'},'jobs':{PID:{'u_t':'chief'}}});ok('per-job role wins',await pg.locator('.cvtwo button').count()==2)
   # manager

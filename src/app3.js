@@ -54,6 +54,7 @@ $('#pReq').addEventListener('click',async e=>{const t=e.target.closest('[data-dt
  const a=e.target.closest('[data-addf]');if(a)paperDlg(null,a.dataset.addf)});
 function formOpts(sel){const o=t=>`<option${t===sel?' selected':''}>${esc(t)}</option>`;const extra=sel&&![...REQF,...OPTF].includes(sel)?o(sel):'';return`<optgroup label="Required every day">${REQF.map(o).join('')}</optgroup><optgroup label="Optional">${OPTF.map(o).join('')}${extra}</optgroup>`}
 function paperDlg(fid,preset){
+ if(canW&&!lead())return;/* work orders: crew chiefs and managers only */
  const f=fid?forms.find(x=>x.id===fid):null;if(fid&&!f)return;
  let pages=[...(f?.pages||[])],busy=0;const office=isMgr&&canW;const crewA=!isMgr;const ro=crewA&&f&&f.type!==REQF[0];
  openDlg(`<h2 style="margin:0 0 12px">${f?esc(f.type):'Upload schedule'}</h2>

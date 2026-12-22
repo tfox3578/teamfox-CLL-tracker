@@ -292,7 +292,8 @@ body.viewer nav.tabs{display:none!important}body.viewer main{padding-bottom:64px
 nav.tabs button[hidden],#moreBtn[hidden],.moreW:has(#moreBtn[hidden]){display:none!important}
 .btab button.rn{background:none;border:0;padding:0;min-height:32px;font-weight:600;color:var(--ink);text-decoration:none;text-align:left}.btab button.rn:hover{color:var(--grn2);text-decoration:underline}.btab button.rn.z{font-weight:700}
 /* ---------- simple crew view ---------- */
-#cnav{display:none}#cvPrev{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 16px;background:#fff1e7;color:#5c2204;font-size:14px}#cvPrev[hidden]{display:none}#cvPrev button{min-height:36px;background:#fff;color:#5c2204;border-color:#c4520f}
+#cnav{display:none}#cvBar{margin:0 0 14px}#cvBarB{min-height:48px;display:flex;align-items:center;gap:6px;padding:0 16px 0 8px;border-color:var(--grn2);color:var(--grn2);background:var(--bg)}#cvBar[hidden]{display:none}
+.cvmp{border:1px solid var(--cl);border-radius:12px;overflow:hidden;background:#fff;margin:10px 0 8px}.cvmp+.mut+.cvbig{margin-top:10px}#cvPrev{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 16px;background:#fff1e7;color:#5c2204;font-size:14px}#cvPrev[hidden]{display:none}#cvPrev button{min-height:36px;background:#fff;color:#5c2204;border-color:#c4520f}
 body.simple{--bg:light-dark(#f4f6f5,#0e1412);--cc:light-dark(#fff,#18211d);--cl:light-dark(#dfe4e1,#2b3632);--ci:light-dark(#aab5b0,#4a5852)}
 body.simple dialog{--bg:light-dark(#fff,#0e1412)}
 body.simple header h1,body.simple .hdiv,body.simple #projAddr,body.simple #vtag,body.simple #newBtn,body.cvsub header{display:none!important}
@@ -384,6 +385,7 @@ body.simple #cnav:not([hidden]){display:grid;grid-template-columns:1fr 1fr;posit
 </nav>
 
 <main class="wrap">
+<div id="cvBar" hidden><button type="button" id="cvBarB"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span id="cvBarT"></span></button></div>
 <section id="v-crew" hidden></section>
 <div id="ro" class="note" hidden>You're viewing this project. Ask to be added as a Contributor to update rooms.</div>
 

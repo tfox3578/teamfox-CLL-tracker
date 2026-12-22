@@ -27,7 +27,7 @@ Right now it runs as a Claude artifact. The plan is to rebuild it on Microsoft A
 |---|---|---|
 | Manager | PM, PC, office | Everything, including Close out, Daily update, Sharing and Setup |
 | Crew | Field techs | Simple phone view with two tabs: My rooms and Done for today. Per room: tasks (check off, add, photos), equipment, today's readings, notes and problems. They can look up any other room and add themselves |
-| Crew chief | Lead tech on site | The crew view plus More tools on each room (reading points, earlier days, scope edits, assigning crew), Drying and the Map |
+| Crew chief | Lead tech on site | The crew view plus More tools on each room (reading points, earlier days, scope edits, assigning crew), Schedule A work orders, Drying and the moisture map |
 | Viewer | Stakeholders | Stakeholder View only |
 
 ## Run it on your own PC (local mode)
