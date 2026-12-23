@@ -21,6 +21,7 @@ function renderSetup(){
  <label>Ceiling height in feet (for dehu suggestions)<input id="sCeilH" type="number" min="6" max="60" step="0.5" value="${esc(P?.ceilH||8)}"></label>
  <label>Work week (the weekly recap goes in the daily email on the last day)<select id="sWk">${[[5,'Monday to Friday'],[6,'Monday to Saturday'],[7,'Every day']].map(([n,t])=>`<option value="${n}"${(+P?.workWeek||5)===n?' selected':''}>${t}</option>`).join('')}</select></label>
  <label class="ck" style="grid-column:1/-1"><input type="checkbox" id="sMapOn" ${p.mapOn?'checked':''}> Use the affected area map on this project (optional). Adds a Map tab for sketching rooms and marking affected floors, walls and ceilings. Saves as soon as you tap it. <b id="sMapMsg" class="sm" style="color:var(--grn2)"></b></label>
+ <label class="ck" style="grid-column:1/-1" id="sMapTkL" ${p.mapOn?'':'hidden'}><input type="checkbox" id="sMapTk" ${p.mapTasks!==false?'checked':''}> Update room tasks from the map. Painting wet areas, or marking a floor salvageable or not, adds and removes that room’s removal tasks. Turn it off and tasks only change by hand. Each zone can have its own setting on the Map tab. Saves as soon as you tap it. <b id="sMapTkMsg" class="sm" style="color:var(--grn2)"></b></label>
  <label>Status<select id="sClosed"><option value="">Active</option><option value="1"${p.closed?' selected':''}>Closed</option></select></label>
  </div>
  <h3>Project team (shown to stakeholders)</h3>

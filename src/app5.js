@@ -172,7 +172,7 @@ function newProjDlg(){const src=projects.filter(p=>p.id);
   const scopeTpl=$('#nTpl').value.split('\n').map(s=>s.trim()).filter(Boolean).map(t=>({id:nid(),text:t}));
   const cp=$('#nCopy')?.value||'';const S=cp?projects.find(p=>p.id===cp):null;const doc={name:$('#nName').value.trim(),customer:$('#nCust').value.trim(),job:$('#nJob').value.trim(),start:$('#nStart').value,scopeTpl,created:Date.now(),by:me.id||null};
   if(S&&$('#nCT').checked)for(const k of['pcName','pcPhone','pcEmail','pmName','pmPhone','pmEmail'])if(S[k])doc[k]=S[k];
-  if(S&&$('#nCS').checked)for(const k of['estDays','staleDays','dryDays','eqOn','rdOn','eqTypes','skShowEq','skShowRd','skDetail'])if(S[k]!=null)doc[k]=S[k];
+  if(S&&$('#nCS').checked)for(const k of['estDays','staleDays','dryDays','eqOn','rdOn','eqTypes','skShowEq','skShowRd','skDetail','mapTasks'])if(S[k]!=null)doc[k]=S[k];
   if(S)doc.copiedFrom=S.id;
   const ref=await db.collection('projects').add(doc);
   if(S&&$('#nCZ').checked){msg('Copying zones and rooms…');
