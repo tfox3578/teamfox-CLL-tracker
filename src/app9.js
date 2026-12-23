@@ -54,7 +54,7 @@ function edgeInfo(s,i,B){const a=s.pts[i],b=s.pts[(i+1)%s.pts.length];const dx=b
  const c0=horiz?(a[0]-B.x0)/B.w:(a[1]-B.y0)/B.h,c1=horiz?(b[0]-B.x0)/B.w:(b[1]-B.y0)/B.h;return{side,c0,c1}}
 function sketchVersionFor(zid){return mapVers.filter(v=>v.zoneId===zid&&v.map&&!v.moved).sort((a,b)=>num(b.savedAt)-num(a.savedAt))[0]||null}
 function roomShapes(w,r){let s=shapesFor(w,r.id);if(!s.length)s=w.rooms.filter(x=>x.label&&x.label.trim().toLowerCase()===String(r.name).trim().toLowerCase());return s}
-async function moveMarkings(v){const w=curMap();if(!w||!v)return{done:[],miss:[]};const w0=mapWork({...v.map,id:v.zoneId});const done=[],miss=[];const ptsUp=[];
+async function moveMarkings(v){const w=curMap();if(!w||!v)return{done:[],miss:[]};const w0=mapWork({...v.map,id:v.zoneId});const done=[],miss=[];const ptsUp=[];w.aw=w0.aw;
  for(const r of zRooms(v.zoneId)){const o=roomShapes(w0,r),n=roomShapes(w,r);if(!o.length)continue;if(!n.length){miss.push(r.name);continue}
   const B0=shBox(o),B1=shBox(n);
   for(const L of['floor','ceil'])for(let y=Math.floor(B1.y0);y<Math.ceil(B1.y0+B1.h);y++)for(let x=Math.floor(B1.x0);x<Math.ceil(B1.x0+B1.w);x++){if(x<0||y<0||x>=w.gw||y>=w.gh||!n.some(s=>inShape(s,x,y)))continue;
