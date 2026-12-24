@@ -2,7 +2,7 @@
 /* ---------- data ---------- */
 function stopSubs(){subs.forEach(u=>{try{u()}catch{}});subs=[]}
 function openProject(id){
- stopSubs();maps=[];mapLocal=null;mapZ='';mapUndo=[];mapShape='';mapMode='paint';pid=id;P=projects.find(p=>p.id===id)||null;equipEv=[];points=[];reads=[];photoDocs=[];mapVers=[];dryJobDate='';zones=[];rooms=[];acts=[];forms=[];signins=[];docs=[];narrs=[];reports=[];repWeek='';repDirty=false;actMore=0;setupDirty=uDirty=narrDirty=shDirty=false;renderSel();
+ stopSubs();maps=[];mapLocal=null;mapFoc=null;mapPasted=[];mapZ='';mapUndo=[];mapShape='';mapMode='paint';pid=id;P=projects.find(p=>p.id===id)||null;equipEv=[];points=[];reads=[];photoDocs=[];mapVers=[];dryJobDate='';zones=[];rooms=[];acts=[];forms=[];signins=[];docs=[];narrs=[];reports=[];repWeek='';repDirty=false;actMore=0;setupDirty=uDirty=narrDirty=shDirty=false;renderSel();
  if(!P){renderHome();return}
  sigPid='';cv.pg='rooms';cv.added=new Set();applyRole();if(!canW)tab='stake';show(tab);renderAll();
  const fail=w=>e=>setStatus(w+' unavailable ('+(e?.code||e)+')');

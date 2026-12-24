@@ -65,6 +65,7 @@ icons, manifest.json, servpro-logo.png, thumb.png
 | app5.js | Room screen and new projects |
 | app6.js | Startup and live data |
 | app7.js | Affected area map |
+| app11.js | Sketching one room at a time, units made of several areas |
 | app8.js | Drying: equipment, readings, Dry Report |
 
 ## Build and test
